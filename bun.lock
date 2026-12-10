@@ -13,10 +13,6 @@
         "@codemirror/language": "6.13.1",
         "@codemirror/state": "6.7.6",
         "@codemirror/view": "6.44.2",
-        "@fontsource-variable/geist": "^5.3.0",
-        "@fontsource-variable/geist-mono": "^5.3.0",
-        "@fontsource-variable/hanken-grotesk": "^5.3.1",
-        "@fontsource/open-sauce-two": "^5.3.1",
         "@hocuspocus/provider": "^3.1.2",
         "@hocuspocus/server": "^3.1.2",
         "@hono/node-server": "^1.14.0",
@@ -60,6 +56,7 @@
       "devDependencies": {
         "@biomejs/biome": "^2.5.14",
         "@edge-runtime/vm": "^5.0.0",
+        "@fontsource-variable/geist": "^5.3.0",
         "@iconify-json/reicon": "1.2.7",
         "@modelcontextprotocol/client": "^2.2.0",
         "@playwright/test": "^1.65.1",
@@ -313,12 +310,6 @@
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
     "@fontsource-variable/geist": ["@fontsource-variable/geist@5.3.1", "", {}, "sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w=="],
-
-    "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@5.3.1", "", {}, "sha512-v56FPkAweNYp/9XlfU2pTs+8nDAKDuP8VGyXty/95BDJjEuGftAY7sWQ58C7iQF2MXM4rL2zGlpzPDIEGJWebw=="],
-
-    "@fontsource-variable/hanken-grotesk": ["@fontsource-variable/hanken-grotesk@5.3.1", "", {}, "sha512-ySeVPck2WO9F12RQchVM102SIfKWVR7mnP0cMBMO9XN2hKduqluDJkZ3mCVKRcWP9YaZj4ZZ9gKNitzGc9izFA=="],
-
-    "@fontsource/open-sauce-two": ["@fontsource/open-sauce-two@5.3.1", "", {}, "sha512-qDubs7z5zI+hv8mU1TxT7CCaycr4EyPjoUCwgIhsxEke8JTv2GB+P7fNtl8974GFwYSns2Rqs2NFyT6QO3hgjA=="],
 
     "@hocuspocus/common": ["@hocuspocus/common@3.4.4", "", { "dependencies": { "lib0": "^0.2.87" } }, "sha512-RykIJ0tsHHMP4Xk+4UCbc7SO5LgGxGUSTdbh6anJEsaALAyqinf1Nn5HYuMjLPolAmsar1v++m9zufR09NLpXA=="],
 
