@@ -154,6 +154,7 @@ export const PasskeyIcon = ({ size = 18 }: P) => (
 // ---- Hugeicons, for glyphs the boards don't draw ----
 
 function huge(icon: typeof Logout03Icon, fallbackSize: number) {
+  // biome-ignore lint/correctness/noComponentHookFactories: module-level icon factory
   return function Icon({ size = fallbackSize }: P) {
     return <HugeiconsIcon icon={icon} size={size} strokeWidth={1.8} aria-hidden className="shrink-0" />;
   };
