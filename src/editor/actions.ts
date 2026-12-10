@@ -1,4 +1,5 @@
 import { type CanvasDoc, grid, isVirtualId, px, type StyleInput } from "@straye/doc";
+import { quadOf } from "./canvas/geometry";
 import { deleteWithMains, pagesUsingMains } from "./pages";
 import type { Camera, EditorStore, Rect } from "./store";
 import { releaseBooleans } from "./tools/booleans";
@@ -250,6 +251,20 @@ export function noteBreakpointRanges(store: EditorStore, copies: string[]) {
   }
 }
 
+export const round2 = (value: number) => Math.round(value * 100) / 100;
+
+/** World top-left of a node's unrotated CSS box (what `left` and `top` position before CSS rotates about its center). */
+export function unrotatedOrigin(store: EditorStore, id: string): { x: number; y: number } | null {
+  const quad = quadOf(store, id);
+  if (quad) return { x: quad.cx - quad.width / 2, y: quad.cy - quad.height / 2 };
+  const rect = store.rect(id);
+  if (!rect) return null;
+  const node = store.node(id);
+  const width = px(node?.styles.width) ?? rect.width;
+  const height = px(node?.styles.height) ?? rect.height;
+  return { x: rect.x + rect.width / 2 - width / 2, y: rect.y + rect.height / 2 - height / 2 };
+}
+
 /**
  * Wraps the selection in a new frame sized to it, keeping everything where it is on screen. `andThen` runs in the
  * same undo step with the new frame (making it a component, for Ctrl Alt K).
@@ -265,28 +280,36 @@ export function wrapInFrame(
   const rect = store.unionRect(siblings);
   if (!rect) return;
   const parentFlex = store.isLayoutParent(first.parentId);
-  const rects = new Map(siblings.map((id) => [id, store.rect(id)] as const));
+  const origins = new Map(siblings.map((id) => [id, unrotatedOrigin(store, id)] as const));
   store.checkpoint();
   const frameId = store.edit((doc) => {
     const styles: StyleInput = { width: Math.round(rect.width), height: Math.round(rect.height) };
+    let frameX = rect.x;
+    let frameY = rect.y;
     if (first.parentId === null) {
-      styles.left = Math.round(rect.x);
-      styles.top = Math.round(rect.y);
+      frameX = Math.round(rect.x);
+      frameY = Math.round(rect.y);
+      styles.left = frameX;
+      styles.top = frameY;
     } else if (!parentFlex) {
       const origin = store.rect(first.parentId);
+      const relLeft = Math.round(rect.x - (origin?.x ?? 0));
+      const relTop = Math.round(rect.y - (origin?.y ?? 0));
       styles.position = "absolute";
-      styles.left = Math.round(rect.x - (origin?.x ?? 0));
-      styles.top = Math.round(rect.y - (origin?.y ?? 0));
+      styles.left = relLeft;
+      styles.top = relTop;
+      frameX = (origin?.x ?? 0) + relLeft;
+      frameY = (origin?.y ?? 0) + relTop;
     }
     const id = doc.wrapInFrame(siblings, { name: options.name ?? "Frame", styles });
     // Children become placed inside the new frame, at their old spots.
     for (const child of siblings) {
-      const box = rects.get(child);
-      if (!box) continue;
+      const pos = origins.get(child);
+      if (!pos) continue;
       doc.updateStyles(child, {
         position: "absolute",
-        left: Math.round(box.x - rect.x),
-        top: Math.round(box.y - rect.y),
+        left: round2(pos.x - frameX),
+        top: round2(pos.y - frameY),
       });
     }
     options.andThen?.(doc, id);
@@ -310,19 +333,19 @@ export function unwrapFrame(store: EditorStore) {
       const frame = store.node(frameId);
       if (!frame) continue;
       const children = store.childIds(frameId);
-      const rects = new Map(children.map((id) => [id, store.rect(id)] as const));
+      const origins = new Map(children.map((id) => [id, unrotatedOrigin(store, id)] as const));
       const index = store.childIds(frame.parentId, frame.pageId).indexOf(frameId);
       const flex = store.isLayoutParent(frame.parentId);
       const origin = frame.parentId ? store.rect(frame.parentId) : { x: 0, y: 0 };
       doc.moveNodes(children, { parentId: frame.parentId, pageId: frame.pageId, index });
       for (const id of children) {
-        const rect = rects.get(id);
-        if (flex || !rect || !origin) doc.updateStyles(id, { position: null, left: null, top: null });
+        const pos = origins.get(id);
+        if (flex || !pos || !origin) doc.updateStyles(id, { position: null, left: null, top: null });
         else
           doc.updateStyles(id, {
             position: frame.parentId ? "absolute" : null,
-            left: Math.round(rect.x - origin.x),
-            top: Math.round(rect.y - origin.y),
+            left: round2(pos.x - origin.x),
+            top: round2(pos.y - origin.y),
           });
       }
       doc.deleteNodes([frameId]);

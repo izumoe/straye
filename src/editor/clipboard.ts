@@ -9,6 +9,7 @@ import {
   splineLink,
   splineLinkProblem,
   stylesheetsIn,
+  svgViewBox,
   toHtml,
 } from "@straye/doc";
 import { zoomToSelection } from "./actions";
@@ -161,7 +162,7 @@ export async function pasteFromClipboard(store: EditorStore, mode: PasteMode) {
 
 export async function pasteContent(store: EditorStore, content: ClipboardContent, mode: PasteMode = "normal") {
   if (store.view.readOnly) return;
-  const { specs, added } = await readSpecs(store, content);
+  const { specs, added, own } = await readSpecs(store, content);
   if (!specs.length) return;
   // @keyframes in the HTML's <style> come in with the layers, in the same edit (paste-keyframes.ts).
   const css = stylesheetsIn(content.html || (/^\s*</.test(content.text) ? content.text : ""));
@@ -175,7 +176,7 @@ export async function pasteContent(store: EditorStore, content: ClipboardContent
     : undefined;
   if (mode === "over") pasteOver(store, specs, after);
   else if (mode === "replace") pasteToReplace(store, specs, after);
-  else insertSpecs(store, specs, undefined, after);
+  else insertSpecs(store, specs, undefined, after, { preservePosition: Boolean(own) });
   // Said once the layers are in, so it doesn't run ahead of the insert; a keyframes problem rides along with it
   // rather than replacing it.
   const notice = [added, skippedKeyframesMessage(report)].filter(Boolean).join(". ");
@@ -189,11 +190,11 @@ export async function pasteContent(store: EditorStore, content: ClipboardContent
 async function readSpecs(
   store: EditorStore,
   content: ClipboardContent,
-): Promise<{ specs: NodeSpec[]; added?: string }> {
+): Promise<{ specs: NodeSpec[]; added?: string; own?: boolean }> {
   // Shader fills in pasted HTML are checked against the shader library, which loads on first need.
   if (content.html.includes("data-shader") || content.text.includes("data-shader")) await loadShaderLibrary();
   const own = content.html ? readOwnSpecs(content.html) : null;
-  if (own) return { specs: own };
+  if (own) return { specs: own, own: true };
   const figma = hasFigmaPayload(content.html);
   if (figma) {
     try {
@@ -220,7 +221,7 @@ async function readSpecs(
     store.notify?.("Fetching the Spline scene");
     return { specs: [await splineSpec(store, link.url)], added: "Added the Spline scene" };
   }
-  const images = content.files.filter((file) => file.type.startsWith("image/"));
+  const images = content.files.filter((file) => file.type.startsWith("image/") || isSvgFile(file));
   if (images.length) {
     const room = roomIn(store, insertTarget(store).parentId);
     return { specs: await Promise.all(images.map((file) => imageSpec(store, file, room))) };
@@ -383,6 +384,7 @@ export function insertSpecs(
   at?: { clientX: number; clientY: number },
   /** Runs in the insert's edit, with the layers it made (a paste's keyframes). */
   after?: (doc: CanvasDoc, ids: string[]) => void,
+  options?: { preservePosition?: boolean },
 ) {
   if (!specs.length || store.view.readOnly) return;
   const { parentId, index } = insertTarget(store, at);
@@ -405,18 +407,32 @@ export function insertSpecs(
       origin = at ? point : { x: point.x - groupWidth / 2, y: point.y - groupHeight / 2 };
     } else {
       const parentRect = store.rect(parentId);
-      origin = {
-        x: parentRect ? Math.max(0, (parentRect.width - groupWidth) / 2) : 0,
-        y: parentRect ? Math.max(0, (parentRect.height - groupHeight) / 2) : 0,
-      };
+      const hasPosition =
+        Boolean(options?.preservePosition) &&
+        placed.some(
+          (spec) => px(String(spec.styles?.left ?? "")) !== null || px(String(spec.styles?.top ?? "")) !== null,
+        );
+      const fitsInParent =
+        !parentRect ||
+        (minLeft < parentRect.width &&
+          minLeft + groupWidth > 0 &&
+          minTop < parentRect.height &&
+          minTop + groupHeight > 0);
       if (at && parentRect) {
         const point = store.toWorld(at.clientX, at.clientY);
         origin = { x: point.x - parentRect.x, y: point.y - parentRect.y };
+      } else if (hasPosition && fitsInParent) {
+        origin = { x: minLeft, y: minTop };
+      } else {
+        origin = {
+          x: parentRect ? Math.max(0, (parentRect.width - groupWidth) / 2) : 0,
+          y: parentRect ? Math.max(0, (parentRect.height - groupHeight) / 2) : 0,
+        };
       }
     }
     placed.forEach((spec, i) => {
-      spec.styles.left = Math.round(origin.x + ((lefts[i] ?? 0) - minLeft));
-      spec.styles.top = Math.round(origin.y + ((tops[i] ?? 0) - minTop));
+      spec.styles.left = Math.round((origin.x + ((lefts[i] ?? 0) - minLeft)) * 100) / 100;
+      spec.styles.top = Math.round((origin.y + ((tops[i] ?? 0) - minTop)) * 100) / 100;
       spec.styles.position = parentId === null ? null : "absolute";
     });
   } else {
@@ -515,8 +531,26 @@ function roomIn(store: EditorStore, parentId: string | null): { width?: number; 
   return { width, height };
 }
 
-/** Uploads an image and makes it an image-filled frame: images are fills, not nodes. */
+const isSvgFile = (file: File) => file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
+
+async function svgSpec(file: File, room: { width?: number; height?: number }): Promise<NodeSpec | null> {
+  const text = await file.text();
+  const spec = htmlToSpecs(text).find((item) => item.type === "svg");
+  if (!spec?.svg) return null;
+  const vb = svgViewBox(spec.svg);
+  const width = px(spec.styles?.width == null ? undefined : String(spec.styles.width)) ?? vb?.width ?? 100;
+  const height = px(spec.styles?.height == null ? undefined : String(spec.styles.height)) ?? vb?.height ?? 100;
+  const fitted = fitWithin({ width, height }, room);
+  const name = file.name.replace(/\.[^.]+$/, "").slice(0, 50) || spec.name || "SVG";
+  return { ...spec, name, styles: { ...spec.styles, width: fitted.width, height: fitted.height } };
+}
+
+/** Uploads an image and makes it an image-filled frame: images are fills, not nodes. SVG files become SVG nodes. */
 async function imageSpec(store: EditorStore, file: File, room: { width?: number; height?: number }): Promise<NodeSpec> {
+  if (isSvgFile(file)) {
+    const svg = await svgSpec(file, room);
+    if (svg) return svg;
+  }
   const [url, size] = await Promise.all([uploadImage(store, file), imageSize(file)]);
   const fitted = fitWithin(size, room);
   const name = file.name.replace(/\.[^.]+$/, "").slice(0, 50) || "Image";

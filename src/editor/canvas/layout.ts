@@ -1,5 +1,6 @@
 import { px, type StyleInput } from "@straye/doc";
 import type { EditorStore, Guide, Line, Measure, Rect } from "../store";
+import { quadOf } from "./geometry";
 
 // Where things land: the frame under the pointer, the index inside a flex parent, and snapping to the edges and
 // centres of the parent and siblings. All in world coordinates.
@@ -119,6 +120,8 @@ export function contentOrigin(store: EditorStore, frameId: string): { x: number;
   };
 }
 
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
 /**
  * Moves nodes into `target` (a frame, or the page when null), keeping each where it appears on screen when it lands
  * as a placed child, or at `index` when the target is a flex parent.
@@ -132,6 +135,22 @@ export function placeNodes(
   // `absolute`: Ctrl held while dropping into a flex frame keeps the nodes placed, out of the flow.
   const flex = target !== null && store.isLayoutParent(target) && !options.absolute;
   const origin = target ? contentOrigin(store, target) : { x: 0, y: 0 };
+  // Record each node's unrotated CSS dimensions before reparenting so rotated AABBs stay centered where drawn.
+  const sizes = new Map<string, { width: number; height: number }>();
+  for (const id of ids) {
+    const rect = options.rects.get(id);
+    if (!rect) continue;
+    const quad = quadOf(store, id);
+    if (quad) {
+      sizes.set(id, { width: quad.width, height: quad.height });
+    } else {
+      const node = store.node(id);
+      sizes.set(id, {
+        width: px(node?.styles.width) ?? rect.width,
+        height: px(node?.styles.height) ?? rect.height,
+      });
+    }
+  }
   store.edit((doc) => {
     doc.moveNodes(ids, { parentId: target, pageId: store.view.pageId, index: options.index });
     for (const id of ids) {
@@ -142,9 +161,12 @@ export function placeNodes(
         styles.left = null;
         styles.top = null;
       } else if (rect && origin) {
+        const size = sizes.get(id);
+        const x = size ? rect.x + rect.width / 2 - size.width / 2 : rect.x;
+        const y = size ? rect.y + rect.height / 2 - size.height / 2 : rect.y;
         styles.position = target === null ? null : "absolute";
-        styles.left = Math.round(rect.x - origin.x);
-        styles.top = Math.round(rect.y - origin.y);
+        styles.left = round2(x - origin.x);
+        styles.top = round2(y - origin.y);
       }
       doc.updateStyles(id, styles);
     }
