@@ -46,6 +46,7 @@ import {
   copyStyles,
   distribute,
   eyedropper,
+  flipSelection,
   frameSelection,
   pasteStyles,
   resizeBy,
@@ -502,7 +503,10 @@ export function useShortcuts(store: EditorStore, interactions: Interactions, col
         if (lower === "n") return run(() => goToArtboard(store, -1));
         if (lower === "a" && !readOnly) return run(() => setFlex(store, true));
         if (lower === "g") return run(() => store.setSettings({ layoutGuides: !store.view.settings.layoutGuides }));
+        if (lower === "r") return run(() => store.setSettings({ rulers: !store.view.settings.rulers }));
         if (lower === "f" && !readOnly) return run(() => frameSelection(store));
+        if (lower === "h" && !readOnly) return run(() => flipSelection(store, "x"));
+        if (lower === "v" && !readOnly) return run(() => flipSelection(store, "y"));
         if (lower === "x" && !readOnly) return run(() => swapFillAndStroke(store));
         if (key === "Tab") return run(() => cycleSibling(store, -1));
         if (lower === "m") return run(() => store.setSettings({ cursors: !store.view.settings.cursors }));
@@ -618,6 +622,7 @@ export function useShortcuts(store: EditorStore, interactions: Interactions, col
         c: "comment",
         y: "comment",
         p: "pen",
+        k: "scale",
         // M: the move tool, which inside path editing moves points.
         m: "move",
       };

@@ -64,6 +64,30 @@ export function readEnvConfig(env: Record<string, string | undefined> = process.
     };
   }
 
+  const extIssuer = env.EXTERNAL_OIDC_ISSUER?.trim();
+  const extClientId = env.EXTERNAL_OIDC_CLIENT_ID?.trim();
+  const extClientSecret = env.EXTERNAL_OIDC_CLIENT_SECRET?.trim();
+  const extRedirectUri =
+    env.EXTERNAL_OIDC_REDIRECT_URI?.trim() ||
+    (siteUrl ? `${siteUrl.replace(/\/+$/, "")}/api/auth/external/callback` : undefined);
+  let externalOidc: (OidcConfig & { label: string }) | undefined;
+  if (extIssuer && extClientId && extClientSecret && extRedirectUri) {
+    externalOidc = {
+      issuer: extIssuer,
+      clientId: extClientId,
+      clientSecret: extClientSecret,
+      redirectUri: extRedirectUri,
+      label: env.EXTERNAL_OIDC_LABEL?.trim() || "External account",
+      ...(env.EXTERNAL_OIDC_SCOPES?.trim() ? { scopes: env.EXTERNAL_OIDC_SCOPES.trim() } : {}),
+    };
+  }
+
+  const domainList = (env.AUTO_JOIN_DOMAINS ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const autoJoinDomains = domainList.length > 0 ? new Set(domainList) : undefined;
+
   const adminEmails = new Set(
     (env.ADMIN_EMAILS ?? "")
       .split(",")
@@ -88,6 +112,8 @@ export function readEnvConfig(env: Record<string, string | undefined> = process.
     databasePath,
     config: {
       oidc,
+      externalOidc,
+      autoJoinDomains,
       adminEmails,
       defaultWorkspaceName: env.DEFAULT_WORKSPACE_NAME?.trim() || "Nollie",
       siteUrl,

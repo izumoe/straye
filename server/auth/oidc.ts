@@ -32,6 +32,7 @@ type OidcStateRow = {
   code_verifier: string;
   nonce: string;
   return_to: string;
+  provider: string;
   expires_at: number;
 };
 
@@ -96,7 +97,12 @@ function getJwks(jwksUri: string, fetchFn: typeof globalThis.fetch) {
   return resolver;
 }
 
-export async function startOidcLogin(db: Db, config: OidcConfig, returnTo?: string): Promise<string> {
+export async function startOidcLogin(
+  db: Db,
+  config: OidcConfig,
+  returnTo?: string,
+  provider = "primary",
+): Promise<string> {
   const fetchFn = config.fetch ?? globalThis.fetch;
   const meta = await discoverOidc(config.issuer, fetchFn);
   const now = Date.now();
@@ -107,13 +113,10 @@ export async function startOidcLogin(db: Db, config: OidcConfig, returnTo?: stri
   const safeReturn = sanitizeReturnTo(returnTo);
 
   db.run("DELETE FROM oidc_states WHERE expires_at < ?", [now]);
-  db.run("INSERT INTO oidc_states (state, code_verifier, nonce, return_to, expires_at) VALUES (?, ?, ?, ?, ?)", [
-    state,
-    codeVerifier,
-    nonce,
-    safeReturn,
-    now + STATE_TTL_MS,
-  ]);
+  db.run(
+    "INSERT INTO oidc_states (state, code_verifier, nonce, return_to, provider, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+    [state, codeVerifier, nonce, safeReturn, provider, now + STATE_TTL_MS],
+  );
 
   const authUrl = new URL(meta.authorization_endpoint);
   authUrl.searchParams.set("response_type", "code");
@@ -131,17 +134,18 @@ export async function finishOidcCallback(
   db: Db,
   config: OidcConfig,
   params: { code: string; state: string },
+  expectedProvider = "primary",
 ): Promise<{ claims: OidcClaims; returnTo: string }> {
   const now = Date.now();
   const row = db.transaction(() => {
     const found = db.get<OidcStateRow>(
-      "SELECT state, code_verifier, nonce, return_to, expires_at FROM oidc_states WHERE state = ?",
+      "SELECT state, code_verifier, nonce, return_to, provider, expires_at FROM oidc_states WHERE state = ?",
       [params.state],
     );
     if (found) db.run("DELETE FROM oidc_states WHERE state = ?", [params.state]);
     return found;
   });
-  if (!row || row.expires_at < now) {
+  if (!row || row.expires_at < now || row.provider !== expectedProvider) {
     throw new Error("Invalid or expired OIDC state.");
   }
 

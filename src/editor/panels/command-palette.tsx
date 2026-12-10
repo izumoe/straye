@@ -39,6 +39,7 @@ import {
   copyStyles,
   distribute,
   eyedropper,
+  flipSelection,
   pasteStyles,
   placed,
   resizeTo,
@@ -58,6 +59,7 @@ import {
   maskSelection,
 } from "../tools/masks";
 import { canSplitSvg, enterPathEdit, isEditableVector, splitSvgSelection } from "../tools/path-tools";
+import { scaleNodeTree } from "../tools/scale";
 import { fieldClass, focusOnMount } from "./controls";
 import { copyAsPng, copyAsReact, copyAsTailwind } from "./export-section";
 import { PLACE_IMAGE, TOOLBAR_POSITIONS } from "./tool-rail";
@@ -230,11 +232,45 @@ export function buildCommands({ store, readOnly, hideUi, selection, settings, pa
       run: () => swapFillAndStroke(store),
     });
     add({
+      id: "flip-x",
+      group: "Edit",
+      label: "Flip horizontal",
+      shortcut: "Shift H",
+      keywords: "mirror",
+      run: () => flipSelection(store, "x"),
+    });
+    add({
+      id: "flip-y",
+      group: "Edit",
+      label: "Flip vertical",
+      shortcut: "Shift V",
+      keywords: "mirror",
+      run: () => flipSelection(store, "y"),
+    });
+    add({
       id: "toggle-clip",
       group: "Edit",
       label: "Toggle clip content",
       shortcut: "Alt C",
       run: () => toggleClip(store),
+    });
+    add({
+      id: "scale-2x",
+      group: "Edit",
+      label: "Scale 2×",
+      keywords: "proportion resize double",
+      run: () => {
+        scaleNodeTree(store, selection, 2);
+      },
+    });
+    add({
+      id: "scale-half",
+      group: "Edit",
+      label: "Scale 0.5×",
+      keywords: "proportion resize half",
+      run: () => {
+        scaleNodeTree(store, selection, 0.5);
+      },
     });
     add({
       id: "resize-fit",
@@ -501,6 +537,13 @@ export function buildCommands({ store, readOnly, hideUi, selection, settings, pa
     });
     add({ id: "tool-pen", group: "Tools", label: "Pen tool", shortcut: "P", run: () => store.set({ tool: "pen" }) });
     add({
+      id: "tool-scale",
+      group: "Tools",
+      label: "Scale tool",
+      shortcut: "K",
+      run: () => store.set({ tool: "scale" }),
+    });
+    add({
       id: "tool-text",
       group: "Tools",
       label: "Text tool",
@@ -585,6 +628,14 @@ export function buildCommands({ store, readOnly, hideUi, selection, settings, pa
     run: () => collapseLayers(store),
   });
   if (!readOnly) add({ id: "unlock-all", group: "View", label: "Unlock all layers", run: () => unlockAll(store) });
+  if (store.view.manualGuides.length > 0) {
+    add({
+      id: "clear-guides",
+      group: "View",
+      label: "Clear guides",
+      run: () => store.set({ manualGuides: [] }),
+    });
+  }
   add({ id: "search-file", group: "View", label: "Find in file", shortcut: "Ctrl F", run: () => openSearch(store) });
   add({
     id: "hotkeys",
@@ -598,6 +649,7 @@ export function buildCommands({ store, readOnly, hideUi, selection, settings, pa
     { key: "pixelGrid", label: "Toggle pixel grid", shortcut: "Ctrl '" },
     { key: "snapToPixel", label: "Toggle snap to pixel", shortcut: "Ctrl Shift '" },
     { key: "layoutGuides", label: "Toggle layout guides", shortcut: "Shift G" },
+    { key: "rulers", label: "Toggle rulers", shortcut: "Shift R" },
     { key: "cursors", label: "Toggle multiplayer cursors", shortcut: "Shift M" },
     { key: "comments", label: "Toggle comments", shortcut: "Shift C" },
     { key: "playMotion", label: "Toggle play motion" },

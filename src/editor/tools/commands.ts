@@ -622,3 +622,17 @@ export function swapSvgPaints(markup: string): string {
 
 /** Shift F and Alt Ctrl G: the selection wrapped in a new frame. */
 export const frameSelection = wrapInFrame;
+
+/** Shift H / Shift V: toggles horizontal or vertical mirror on the editable selection. */
+export function flipSelection(store: EditorStore, axis: "x" | "y") {
+  const ids = store.view.selection.filter((id) => !store.isLocked(id));
+  if (!ids.length) return;
+  store.edit((doc) => {
+    for (const id of ids) {
+      const node = store.node(id);
+      if (!node) continue;
+      doc.setTransform([id], axis === "x" ? { flipX: !node.transform?.flipX } : { flipY: !node.transform?.flipY });
+    }
+  });
+  store.checkpoint();
+}

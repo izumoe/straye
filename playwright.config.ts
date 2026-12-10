@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { baseURL } from "./perf/config";
 
-// The perf suite (perf/) only; vitest keeps the unit tests. `bun run perf` (perf/run.ts) starts the local Convex
-// backend, seeds it, builds and serves the app, then runs this. To run against a backend and preview you started
+// The perf suite (perf/) only; vitest keeps the unit tests. `bun run perf` (perf/run.ts) builds the app, starts the
+// local Nollie server with dev sign-in, seeds it, then runs this. To run against a server you started and seeded
 // yourself: `bunx playwright test` (PERF_BASE_URL, default http://localhost:5175).
 //
 // Chromium: Playwright's own in CI (`bunx playwright install --with-deps chromium`); set PERF_CHROME to use another

@@ -20,6 +20,14 @@ export const ROLE_HELP: Record<Role, string> = {
   guest: "Access only to shared files and projects.",
 };
 
+const EXPIRY_OPTIONS = [
+  { value: "7", label: "7 days" },
+  { value: "30", label: "30 days" },
+  { value: "90", label: "90 days" },
+  { value: "never", label: "No expiry" },
+] as const;
+type InviteExpiry = (typeof EXPIRY_OPTIONS)[number]["value"];
+
 const looksLikeEmail = (value: string) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(value);
 
 /**
@@ -42,6 +50,8 @@ export function InviteDialog({
   const [emails, setEmails] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [role, setRole] = useState<MemberRole>("editor");
+  const [expiry, setExpiry] = useState<InviteExpiry>("7");
+  const [reusable, setReusable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -50,6 +60,8 @@ export function InviteDialog({
     setDraft("");
     setError(null);
     setRole("editor");
+    setExpiry("7");
+    setReusable(false);
   }
 
   function add(text: string) {
@@ -91,8 +103,9 @@ export function InviteDialog({
     setError(null);
     try {
       const links: string[] = [];
+      const expiresInDays = expiry === "never" ? null : Number(expiry);
       for (const email of all) {
-        const made = await invite({ email, role, ...(teamId ? { teamId } : {}) });
+        const made = await invite({ email, role, expiresInDays, reusable, ...(teamId ? { teamId } : {}) });
         if (made.link) links.push(made.link);
       }
       if (links.length > 0) {
@@ -174,13 +187,32 @@ export function InviteDialog({
             className="w-[104px] max-sm:w-full"
           />
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <label className="flex cursor-pointer items-center gap-2 text-[12.5px] leading-[18px] text-text-2 select-none">
+            <input
+              type="checkbox"
+              checked={reusable}
+              onChange={(event) => setReusable(event.target.checked)}
+              className="size-3.5 cursor-pointer rounded accent-accent"
+            />
+            <span>Reusable magic link (no SSO required)</span>
+          </label>
+          <Select
+            label="Expires"
+            value={expiry}
+            onChange={setExpiry}
+            options={EXPIRY_OPTIONS}
+            className="w-[116px] max-sm:w-full"
+          />
+        </div>
         {error ? (
           <p role="alert" className="text-[12.5px] leading-[18px] tracking-[-0.01em] text-danger-text">
             {error}
           </p>
         ) : (
           <p className="text-[12.5px] leading-[18px] tracking-[-0.01em] text-text-2">
-            {ROLE_HELP[role]} Invites expire in 7 days.
+            {ROLE_HELP[role]}{" "}
+            {expiry === "never" ? "Link does not expire until revoked." : `Invites expire in ${expiry} days.`}
           </p>
         )}
       </div>

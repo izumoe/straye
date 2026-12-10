@@ -26,7 +26,7 @@ DEV_AUTH=1 bun run server      # backend on :3001
 bun run dev                    # Vite dev server on :5174 (proxies to :3001)
 ```
 
-For production SSO, set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `SITE_URL` (plus optional `ADMIN_EMAILS`, `S3_*`/`R2_*`, `DATA_DIR`, and `PORT`).
+For production SSO, set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `SITE_URL` (plus optional `ADMIN_EMAILS`, `AUTO_JOIN_DOMAINS`, `EXTERNAL_OIDC_*` for invited external collaborators alongside reusable `/join/<token>` guest magic links, `S3_*`/`R2_*`, `DATA_DIR`, and `PORT`).
 
 ```bash
 bun run typecheck

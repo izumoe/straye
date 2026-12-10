@@ -14,7 +14,7 @@ import {
 import { refuse } from "../errors.ts";
 import { createPersonResolver } from "../people.ts";
 import type { RpcHandler } from "../router.ts";
-import { hashInviteToken, INVITE_TTL_MS, type InviteRow } from "./invites.ts";
+import { hashInviteToken, type InviteRow, resolveInviteExpiry } from "./invites.ts";
 
 const GRANT_DURATIONS_DAYS = [30, 90] as const;
 
@@ -152,14 +152,18 @@ export const guestsModule: Record<string, RpcHandler> = {
     }
 
     const invites = ctx.db.all<InviteRow>(
-      "SELECT * FROM invites WHERE team_id = ? AND role = 'guest' AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at > ?",
+      "SELECT * FROM invites WHERE team_id = ? AND role = 'guest' AND revoked_at IS NULL AND accepted_at IS NULL AND (no_expiry = 1 OR expires_at > ?)",
       [access.team.id, now],
     );
     const invited = invites
       .filter((inv) =>
         target.kind === "folder" ? inv.grant_folder_id === target.folderId : inv.grant_file_id === target.fileId,
       )
-      .map((inv) => ({ inviteId: inv.id, email: inv.email, expiresAt: inv.expires_at }));
+      .map((inv) => ({
+        inviteId: inv.id,
+        email: inv.email,
+        expiresAt: inv.no_expiry ? null : inv.expires_at,
+      }));
 
     return { guests, invited };
   },
@@ -229,14 +233,17 @@ export const guestsModule: Record<string, RpcHandler> = {
 
         const rawToken = randomBytes(24).toString("base64url");
         const inviteId = newId("inv");
+        const inviteNoExpiry = expiresAt === null ? 1 : 0;
+        const inviteExpiresAt = expiresAt ?? 0;
         ctx.db.run(
-          "INSERT INTO invites (id, team_id, email, role, token_hash, expires_at, invited_by, inviter_name, grant_folder_id, grant_file_id, grant_expires_at, sent_at) VALUES (?, ?, ?, 'guest', ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO invites (id, team_id, email, role, token_hash, expires_at, reusable, no_expiry, invited_by, inviter_name, grant_folder_id, grant_file_id, grant_expires_at, sent_at) VALUES (?, ?, ?, 'guest', ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)",
           [
             inviteId,
             access.team.id,
             email,
             hashInviteToken(rawToken),
-            now + INVITE_TTL_MS,
+            inviteExpiresAt,
+            inviteNoExpiry,
             access.userId,
             access.member.name,
             target.folderId,
@@ -256,6 +263,49 @@ export const guestsModule: Record<string, RpcHandler> = {
 
     ctx.events.emit(access.team.id, "guests", "invites");
     return outcomes;
+  },
+
+  magicLink(ctx, args) {
+    const access = requireRole(ctx, "editor");
+    const memberId = String(args.memberId ?? "");
+    const guest = ctx.db.get<MemberRecord>("SELECT * FROM members WHERE id = ? AND team_id = ? AND role = 'guest'", [
+      memberId,
+      access.team.id,
+    ]);
+    if (!guest) refuse("That guest is no longer on the team.");
+
+    const now = Date.now();
+    const { noExpiry, expiresAt } = resolveInviteExpiry(args.expiresInDays, 30, now);
+    const rawToken = randomBytes(24).toString("base64url");
+    const email = guest.email.toLowerCase();
+
+    ctx.db.transaction(() => {
+      ctx.db.run(
+        "UPDATE invites SET revoked_at = ? WHERE team_id = ? AND LOWER(email) = ? AND reusable = 1 AND revoked_at IS NULL",
+        [now, access.team.id, email],
+      );
+      ctx.db.run(
+        "INSERT INTO invites (id, team_id, email, role, token_hash, expires_at, reusable, no_expiry, invited_by, inviter_name, sent_at, accepted_at) VALUES (?, ?, ?, 'guest', ?, ?, 1, ?, ?, ?, ?, ?)",
+        [
+          newId("inv"),
+          access.team.id,
+          email,
+          hashInviteToken(rawToken),
+          expiresAt,
+          noExpiry,
+          access.userId,
+          access.member.name,
+          now,
+          now,
+        ],
+      );
+    });
+
+    ctx.events.emit(access.team.id, "guests");
+    return {
+      link: `${ctx.siteUrl.replace(/\/+$/, "")}/join/${rawToken}`,
+      expiresAt: noExpiry ? null : expiresAt,
+    };
   },
 
   unshare(ctx, args) {

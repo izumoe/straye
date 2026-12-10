@@ -14,7 +14,7 @@ const settleMs = Number(process.env.PERF_SETTLE_MS ?? 1000);
 const probeArgs = (seed: Seed): ProbeArgs => ({
   dashboardNames: seed.dashboard.map((file) => file.name),
   canvasNodeIds: [...seed.artboards.artboardIds, seed.layers.artboardId, seed.animated.artboardId],
-  signInSelector: "#email",
+  signInSelector: "#dev-email",
 });
 
 async function signedIn(browser: Browser, seed: Seed): Promise<{ context: BrowserContext; page: Page }> {

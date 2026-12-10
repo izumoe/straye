@@ -74,7 +74,17 @@ function SignIn() {
                 Continue with SSO
               </Button>
             )}
-            {config.oidc && config.devAuth && <OrDivider />}
+            {config.externalOidc && (
+              <Button
+                variant={config.oidc ? "secondary" : "primary"}
+                size="lg"
+                className="w-full"
+                onClick={() => authClient.startExternalOidcLogin(next ?? "/")}
+              >
+                Continue with {config.externalOidc.label}
+              </Button>
+            )}
+            {(config.oidc || config.externalOidc) && config.devAuth && <OrDivider />}
             {config.devAuth && (
               <form method="post" onSubmit={submitDevLogin} className="flex w-full flex-col gap-4">
                 <Field label="Email" htmlFor="dev-email">
@@ -90,13 +100,18 @@ function SignIn() {
                 <Field label="Name" htmlFor="dev-name">
                   <Input id="dev-name" name="name" type="text" autoComplete="name" placeholder="Your name (optional)" />
                 </Field>
-                <Button type="submit" variant={config.oidc ? "secondary" : "primary"} size="lg" disabled={busy}>
+                <Button
+                  type="submit"
+                  variant={config.oidc || config.externalOidc ? "secondary" : "primary"}
+                  size="lg"
+                  disabled={busy}
+                >
                   {busy ? "Signing in..." : "Dev sign in"}
                 </Button>
                 {error && <FormError>{error}</FormError>}
               </form>
             )}
-            {!config.oidc && !config.devAuth && (
+            {!config.oidc && !config.externalOidc && !config.devAuth && (
               <FormError>
                 No authentication provider is configured. Set OIDC_* environment variables or DEV_AUTH=1 on the server.
               </FormError>

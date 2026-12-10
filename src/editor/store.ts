@@ -38,10 +38,11 @@ import { type Undo, UndoCoordinator } from "./undo";
 // only re-renders when the value it picked changes. Doc reads are cached per node, so a style change on one node
 // re-renders that node and nothing else.
 
-export type Tool = "move" | "hand" | "frame" | "rectangle" | "text" | "comment" | "pen" | "zoom";
+export type Tool = "move" | "scale" | "hand" | "frame" | "rectangle" | "text" | "comment" | "pen" | "zoom";
 export type Camera = { x: number; y: number; zoom: number };
 export type Rect = { x: number; y: number; width: number; height: number };
 /** A snapping guide in world coordinates: a line at `at` on `axis`, drawn from `from` to `to`. */
+export type ManualGuide = { id: string; axis: "x" | "y"; at: number };
 export type Guide = { axis: "x" | "y"; at: number; from: number; to: number };
 /** A distance label between two rects, in world coordinates. */
 export type Measure = { axis: "x" | "y"; at: number; from: number; to: number };
@@ -57,6 +58,7 @@ export type Settings = {
   rightClickPan: boolean;
   deepSelection: boolean;
   layoutGuides: boolean;
+  rulers: boolean;
   cursors: boolean;
   comments: boolean;
   /**
@@ -98,6 +100,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rightClickPan: false,
   deepSelection: false,
   layoutGuides: true,
+  rulers: false,
   cursors: true,
   comments: true,
   playMotion: true,
@@ -131,6 +134,7 @@ export type View = {
   renaming: string | null;
   marquee: Rect | null;
   guides: Guide[];
+  manualGuides: ManualGuide[];
   measures: Measure[];
   /** Where a dragged node would land in a flex parent. */
   dropLine: Line | null;
@@ -489,6 +493,7 @@ export class EditorStore {
       renaming: null,
       marquee: null,
       guides: [],
+      manualGuides: [],
       measures: [],
       dropLine: null,
       dropTarget: null,

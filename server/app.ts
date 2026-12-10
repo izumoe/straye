@@ -17,6 +17,8 @@ import { createRpcRouter } from "./rpc/router.ts";
 
 export interface AppConfig {
   oidc?: OidcConfig;
+  externalOidc?: OidcConfig & { label: string };
+  autoJoinDomains?: Set<string>;
   adminEmails?: Set<string>;
   defaultWorkspaceName?: string;
   siteUrl?: string;
@@ -44,10 +46,13 @@ export function createApp(deps: {
     createAuthRoutes({
       db: deps.db,
       oidc: deps.config?.oidc,
+      externalOidc: deps.config?.externalOidc,
+      autoJoinDomains: deps.config?.autoJoinDomains,
       adminEmails: deps.config?.adminEmails,
       defaultWorkspaceName: deps.config?.defaultWorkspaceName,
       siteUrl: deps.config?.siteUrl,
       devAuth: deps.config?.devAuth,
+      events,
     }),
   );
 

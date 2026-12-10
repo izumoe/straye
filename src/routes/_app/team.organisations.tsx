@@ -546,7 +546,7 @@ function ManageDialog({ teamId, onClose }: { teamId: Id<"teams">; onClose: () =>
                 <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                   <span className="truncate text-[13px] leading-4">{invite.email}</span>
                   <span className="text-[12px] leading-4 text-text-2">
-                    {ROLE_LABEL[invite.role]} · {expiresIn(invite.expiresAt)}
+                    {ROLE_LABEL[invite.role]} · {invite.expiresAt === null ? "No expiry" : expiresIn(invite.expiresAt)}
                   </span>
                 </span>
                 <span className="flex gap-3">

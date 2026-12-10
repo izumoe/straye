@@ -13,12 +13,12 @@ describe("SQLite database layer", () => {
     try {
       const db1 = openSqlite(dbPath);
       const migrations1 = db1.all<{ name: string }>("SELECT name FROM _migrations ORDER BY name");
-      expect(migrations1.map((m) => m.name)).toEqual(["001_initial.sql"]);
+      expect(migrations1.map((m) => m.name)).toEqual(["001_initial.sql", "002_external_auth.sql"]);
       db1.close();
 
       const db2 = openSqlite(dbPath);
       const migrations2 = db2.all<{ name: string }>("SELECT name FROM _migrations ORDER BY name");
-      expect(migrations2.map((m) => m.name)).toEqual(["001_initial.sql"]);
+      expect(migrations2.map((m) => m.name)).toEqual(["001_initial.sql", "002_external_auth.sql"]);
       db2.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });

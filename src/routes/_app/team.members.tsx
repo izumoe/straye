@@ -337,7 +337,8 @@ function PendingInvites() {
             <span className="truncate text-sm leading-[18px]">{invite.email}</span>
             <span className="flex flex-wrap gap-x-1 text-[13px] leading-4 text-text-2">
               <span className="whitespace-nowrap">
-                {ROLE_LABEL[invite.role]} · {expiresIn(invite.expiresAt)}
+                {ROLE_LABEL[invite.role]} · {invite.expiresAt === null ? "No expiry" : expiresIn(invite.expiresAt)}
+                {invite.reusable ? " · Reusable" : ""}
               </span>
               <DeliveryNote delivery={invite.delivery} />
             </span>
@@ -399,10 +400,21 @@ function Guests({ onPromote }: { onPromote: (guest: Member) => void }) {
   const guests = useQuery(api.guests.list, {});
   const unshare = useMutation(api.guests.unshare);
   const setExpiry = useMutation(api.guests.setExpiry);
+  const magicLink = useAction(api.guests.magicLink);
   const remove = useMutation(api.members.remove);
   const notify = useToast();
   const [removing, setRemoving] = useState<GuestRow | null>(null);
   const fail = (failure: unknown) => notify(errorMessage(failure), { tone: "error" });
+
+  async function onCopyGuestLink(guest: GuestRow, expiresInDays: 30 | null) {
+    try {
+      const res = await magicLink({ memberId: guest.memberId, expiresInDays });
+      await navigator.clipboard.writeText(res.link).catch(() => {});
+      notify(expiresInDays === null ? "Non-expiring magic link copied." : "30-day magic link copied.");
+    } catch (failure) {
+      fail(failure);
+    }
+  }
 
   if (!guests || guests.length === 0) return null;
 
@@ -440,6 +452,9 @@ function Guests({ onPromote }: { onPromote: (guest: Member) => void }) {
                   <DotsIcon />
                 </MenuTrigger>
                 <MenuPopup className="min-w-[200px]">
+                  <MenuItem onClick={() => void onCopyGuestLink(guest, 30)}>Copy magic link (30 days)</MenuItem>
+                  <MenuItem onClick={() => void onCopyGuestLink(guest, null)}>Copy magic link (no expiry)</MenuItem>
+                  <MenuSeparator />
                   <MenuItem
                     onClick={() =>
                       onPromote({

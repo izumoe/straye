@@ -5,6 +5,7 @@ import type { Db, RunResult, SqlParam } from "./types.ts";
 
 const MIGRATIONS: { name: string; url: URL }[] = [
   { name: "001_initial.sql", url: new URL("./migrations/001_initial.sql", import.meta.url) },
+  { name: "002_external_auth.sql", url: new URL("./migrations/002_external_auth.sql", import.meta.url) },
 ];
 
 /**

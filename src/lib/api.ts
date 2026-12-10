@@ -283,21 +283,23 @@ export const api = {
   },
   invites: {
     lookup: endpoint<{
-      status: "expired" | "used" | "valid";
+      status: "expired" | "used" | "valid" | "reusable";
       email: string | null;
       role?: Role;
       teamName?: string;
       inviterName?: string | null;
       sentAt?: number | null;
-      expiresAt?: number;
+      expiresAt?: number | null;
+      reusable?: boolean;
     }>("invites", "lookup"),
     list: endpoint<
       {
         _id: string;
         email: string;
         role: Role;
-        expiresAt: number;
+        expiresAt: number | null;
         expired: boolean;
+        reusable: boolean;
         delivery: {
           status: "sent" | "failed" | "manual" | "copied" | "not_configured";
           at: number;
@@ -332,9 +334,10 @@ export const api = {
         expiresAt: number | null;
         via: string | null;
       }[];
-      invited: { inviteId: string; email: string; expiresAt: number }[];
+      invited: { inviteId: string; email: string; expiresAt: number | null }[];
     }>("guests", "withAccess"),
     share: endpoint<{ email: string; kind: string; link?: string; inviteId?: string }[]>("guests", "share"),
+    magicLink: endpoint<{ link: string; expiresAt: number | null }>("guests", "magicLink"),
     unshare: endpoint("guests", "unshare"),
     setExpiry: endpoint("guests", "setExpiry"),
     shared: endpoint<{

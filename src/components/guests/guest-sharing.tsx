@@ -235,7 +235,7 @@ export function GuestSharing({
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-[13px] leading-4 font-semibold">{invite.email}</span>
                 <span className="truncate text-[12px] leading-4 text-text-2">
-                  Invited · {expiresIn(invite.expiresAt)}
+                  Invited · {invite.expiresAt === null ? "no expiry" : expiresIn(invite.expiresAt)}
                 </span>
               </span>
               {canShare && (

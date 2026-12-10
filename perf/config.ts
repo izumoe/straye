@@ -22,9 +22,6 @@ const number = (name: string, fallback: number) => {
 export const port = number("PERF_PORT", 5175);
 export const baseURL = process.env.PERF_BASE_URL ?? `http://localhost:${port}`;
 export const email = process.env.PERF_EMAIL ?? "perf-admin@straye.test";
-/** Local-only account on a throwaway backend. */
-export const password = process.env.PERF_PASSWORD ?? "perf-password-1";
-
 /** Measured runs per target (the median is what is judged), and runs before them that are thrown away. */
 export const runs = Math.max(1, Math.round(number("PERF_RUNS", 5)));
 export const warmups = Math.max(0, Math.round(number("PERF_WARMUP", 1)));
@@ -59,11 +56,10 @@ export const network4g = {
 export const dragMs = number("PERF_DRAG_MS", 2000);
 
 export type Seed = {
-  teamId: string;
   dashboard: { fileId: string; name: string }[];
   artboards: { fileId: string; pageId: string; artboardIds: string[] };
   layers: { fileId: string; pageId: string; nodeCount: number; artboardId: string; dragId: string };
-  /** The same page with layers of the drag artboard animated (convex/perfSeed.ts). */
+  /** The same file with layers of its first artboard animated (scripts/seed-perf.ts). */
   animated: {
     fileId: string;
     pageId: string;

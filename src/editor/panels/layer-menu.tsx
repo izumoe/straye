@@ -28,7 +28,7 @@ import { ChevronRight } from "../icons";
 import { moveNodesToPage } from "../pages";
 import { type EditorStore, useEditor, useView } from "../store";
 import { booleanSelection, canBoolean, canFlatten, flattenSelection, outlineSelection } from "../tools/booleans";
-import { frameSelection, swapFillAndStroke } from "../tools/commands";
+import { flipSelection, frameSelection, swapFillAndStroke } from "../tools/commands";
 import { canMaskSelection, clearMask, hasMask, maskSelection } from "../tools/masks";
 import { canSplitSvg, splitSvgSelection } from "../tools/path-tools";
 import { BOOLEAN_KEYS } from "./boolean-section";
@@ -418,6 +418,12 @@ export function LayerContextMenu() {
                       ))}
                     <Item shortcut="Shift X" onClick={() => run(() => swapFillAndStroke(store))}>
                       Swap fill and stroke
+                    </Item>
+                    <Item shortcut="Shift H" onClick={() => run(() => flipSelection(store, "x"))}>
+                      Flip horizontal
+                    </Item>
+                    <Item shortcut="Shift V" onClick={() => run(() => flipSelection(store, "y"))}>
+                      Flip vertical
                     </Item>
                     <Separator />
                     {instances.length > 0 ? (

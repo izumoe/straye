@@ -4,6 +4,7 @@ import { CommentsLayer } from "../comments/layer";
 import { useMotionPlaying } from "../motion/clock";
 import { openCanvasMenu } from "../panels/layer-menu";
 import { useEditor, useTokens, useView } from "../store";
+import { ScaleHud } from "../tools/scale-hud";
 import { CAMERA_SETTLE_MS } from "./board-plan";
 import { WidthPreview } from "./breakpoint-preview";
 import { holdHistorySwipe } from "./history-swipe";
@@ -12,6 +13,7 @@ import { LinkPopover } from "./link-popover";
 import { PageNodes } from "./node-view";
 import { Overlay } from "./overlay";
 import { PeersLayer } from "./peers";
+import { RulersLayer } from "./rulers";
 
 // The canvas: a plain grey viewport, the world layer (real DOM nodes under one CSS transform) and the overlay on
 // top. The pixel grid appears from 600% zoom.
@@ -160,7 +162,7 @@ export function Canvas({ interactions }: { interactions: Interactions }) {
       ? "grab"
       : tool === "text"
         ? "text"
-        : tool === "move"
+        : tool === "move" || tool === "scale"
           ? pathMode === "cut" || pathMode === "paint"
             ? "crosshair"
             : "default"
@@ -232,6 +234,8 @@ export function Canvas({ interactions }: { interactions: Interactions }) {
       )}
       <PeersLayer />
       <Overlay interactions={interactions} />
+      <RulersLayer />
+      <ScaleHud />
       <LinkPopover />
       <CommentsLayer />
     </div>

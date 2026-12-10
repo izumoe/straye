@@ -5,7 +5,7 @@ import { api } from "~/lib/api";
 import { useConvex } from "~/lib/live";
 import { FOCUS_SEARCH, revealNode } from "../actions";
 import { CloseIcon, FrameIcon, RectangleIcon, SearchIcon, SvgIcon } from "../icons";
-import { type IndexHit, type LoadedPage, type SearchHit, searchFile, searchPaged } from "../search";
+import { type IndexHit, type LoadedPage, replaceTextMatches, type SearchHit, searchFile, searchPaged } from "../search";
 import { type EditorStore, useEditor, usePages, useView } from "../store";
 import { fieldClass } from "./controls";
 
@@ -50,11 +50,15 @@ export function SearchPanel() {
   const pages = usePages();
   const tick = useView((view) => view.docTick);
   const selection = useView((view) => view.selection);
+  const readOnly = useView((view) => view.readOnly);
   const query = useView((view) => view.search ?? "");
   const setQuery = (search: string) => store.set({ search });
   const input = useRef<HTMLInputElement | null>(null);
   const deferred = useDeferredValue(query);
   const [active, setActive] = useState(0);
+  const [showReplace, setShowReplace] = useState(false);
+  const [replacement, setReplacement] = useState("");
+  const [matchCase, setMatchCase] = useState(false);
   const list = useRef<HTMLDivElement | null>(null);
 
   const indexHits = useIndexHits(store, deferred);
@@ -96,49 +100,169 @@ export function SearchPanel() {
     if (hit) revealNode(store, hit.id, hit.pageId);
   };
 
+  const replaceNeedle = query.trim();
+  const findTextDoc = (pageId: string) => {
+    if (!store.shell || pageId === store.view.pageId) return store.doc;
+    return store.otherLoadedPages().find((entry) => entry.pageId === pageId)?.doc ?? null;
+  };
+  const activeHit = flat[active];
+  const canReplaceOne =
+    !readOnly && !!replaceNeedle && activeHit?.field === "text" && findTextDoc(activeHit.pageId) !== null;
+  const loadedTextHits = flat.filter((hit) => hit.field === "text" && findTextDoc(hit.pageId) !== null);
+
+  const replaceActive = () => {
+    if (!canReplaceOne || !activeHit) return;
+    const doc = findTextDoc(activeHit.pageId);
+    const node = doc?.node(activeHit.id);
+    if (!doc || node?.type !== "text" || node.text === undefined) return;
+    const { next, count } = replaceTextMatches(node.text, replaceNeedle, replacement, matchCase);
+    if (!count) return;
+    store.editAcross(() => {
+      doc.setText(activeHit.id, next);
+    });
+    store.checkpoint();
+    store.notify?.(`Replaced ${count} ${count === 1 ? "match" : "matches"}`);
+    if (flat.length > 1) setActive((at) => Math.min(flat.length - 1, at + 1));
+  };
+
+  const replaceAll = () => {
+    if (readOnly || !replaceNeedle || !loadedTextHits.length) return;
+    let totalCount = 0;
+    let nodeCount = 0;
+    store.editAcross(() => {
+      for (const hit of loadedTextHits) {
+        const doc = findTextDoc(hit.pageId);
+        const node = doc?.node(hit.id);
+        if (!doc || node?.type !== "text" || node.text === undefined) continue;
+        const { next, count } = replaceTextMatches(node.text, replaceNeedle, replacement, matchCase);
+        if (!count) continue;
+        doc.setText(hit.id, next);
+        totalCount += count;
+        nodeCount++;
+      }
+    });
+    if (totalCount > 0) {
+      store.checkpoint();
+      store.notify?.(
+        `Replaced ${totalCount} ${totalCount === 1 ? "match" : "matches"} in ${nodeCount} ${nodeCount === 1 ? "layer" : "layers"}`,
+      );
+    } else {
+      store.notify?.("No text matches found");
+    }
+  };
+
   let index = -1;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-1.5 px-2 pt-3 pb-2">
-        <label className={cn(fieldClass, "min-w-0 flex-1")}>
-          <span className="text-text-2">
-            <SearchIcon size={13} />
-          </span>
-          <input
-            ref={input}
-            aria-label="Search in file"
-            placeholder="Search layers and text"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              event.stopPropagation();
-              if (event.key === "Escape") {
-                event.preventDefault();
-                if (query) setQuery("");
-                else close();
-              } else if (event.key === "ArrowDown") {
-                event.preventDefault();
-                setActive((at) => Math.min(flat.length - 1, at + 1));
-              } else if (event.key === "ArrowUp") {
-                event.preventDefault();
-                setActive((at) => Math.max(0, at - 1));
-              } else if (event.key === "Enter") {
-                event.preventDefault();
-                jump(flat[active]);
-              }
-            }}
-            className="min-w-0 flex-1 bg-transparent text-[12.5px] leading-4 text-text outline-none placeholder:text-text-fade"
-          />
-        </label>
-        <button
-          type="button"
-          aria-label="Close search"
-          title="Close search (Esc)"
-          onClick={close}
-          className="flex size-7 shrink-0 items-center justify-center rounded-[8px] text-text-2 hover:bg-hover hover:text-text"
-        >
-          <CloseIcon size={12} />
-        </button>
+      <div className="flex shrink-0 flex-col gap-1.5 px-2 pt-3 pb-2">
+        <div className="flex items-center gap-1">
+          <label className={cn(fieldClass, "min-w-0 flex-1")}>
+            <span className="text-text-2">
+              <SearchIcon size={13} />
+            </span>
+            <input
+              ref={input}
+              aria-label="Search in file"
+              placeholder="Search layers and text"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  if (query) setQuery("");
+                  else close();
+                } else if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  setActive((at) => Math.min(flat.length - 1, at + 1));
+                } else if (event.key === "ArrowUp") {
+                  event.preventDefault();
+                  setActive((at) => Math.max(0, at - 1));
+                } else if (event.key === "Enter") {
+                  event.preventDefault();
+                  jump(flat[active]);
+                }
+              }}
+              className="min-w-0 flex-1 bg-transparent text-[12.5px] leading-4 text-text outline-none placeholder:text-text-fade"
+            />
+          </label>
+          {!readOnly && (
+            <button
+              type="button"
+              aria-label="Toggle find and replace"
+              aria-pressed={showReplace}
+              title="Find and replace"
+              onClick={() => setShowReplace((on) => !on)}
+              className={cn(
+                "flex h-7 shrink-0 items-center justify-center rounded-[8px] px-1.5 text-[11.5px] font-medium",
+                showReplace ? "bg-accent-tint text-accent-text" : "text-text-2 hover:bg-hover hover:text-text",
+              )}
+            >
+              ⇄
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Close search"
+            title="Close search (Esc)"
+            onClick={close}
+            className="flex size-7 shrink-0 items-center justify-center rounded-[8px] text-text-2 hover:bg-hover hover:text-text"
+          >
+            <CloseIcon size={12} />
+          </button>
+        </div>
+        {showReplace && !readOnly && (
+          <div className="flex items-center gap-1">
+            <input
+              aria-label="Replace with"
+              placeholder="Replace with"
+              value={replacement}
+              onChange={(event) => setReplacement(event.target.value)}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  replaceActive();
+                } else if (event.key === "Escape") {
+                  event.preventDefault();
+                  setShowReplace(false);
+                }
+              }}
+              className={cn(fieldClass, "min-w-0 flex-1 text-[12.5px] leading-4 text-text placeholder:text-text-fade")}
+            />
+            <button
+              type="button"
+              aria-label="Match case"
+              aria-pressed={matchCase}
+              title="Match case"
+              onClick={() => setMatchCase((on) => !on)}
+              className={cn(
+                "h-7 shrink-0 rounded-[8px] px-1.5 text-[11px] font-semibold",
+                matchCase ? "bg-accent-tint text-accent-text" : "text-text-2 hover:bg-hover hover:text-text",
+              )}
+            >
+              Aa
+            </button>
+            <button
+              type="button"
+              disabled={!canReplaceOne}
+              onClick={replaceActive}
+              title="Replace in selected match"
+              className="h-7 shrink-0 rounded-[8px] bg-inset px-2 text-[11.5px] font-medium text-text hover:bg-hover disabled:pointer-events-none disabled:opacity-40"
+            >
+              Replace
+            </button>
+            <button
+              type="button"
+              disabled={!replaceNeedle || !loadedTextHits.length}
+              onClick={replaceAll}
+              title="Replace in all loaded text layers"
+              className="h-7 shrink-0 rounded-[8px] bg-inset px-2 text-[11.5px] font-medium text-text hover:bg-hover disabled:pointer-events-none disabled:opacity-40"
+            >
+              All
+            </button>
+          </div>
+        )}
       </div>
       <div
         ref={list}

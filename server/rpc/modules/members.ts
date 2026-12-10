@@ -140,8 +140,14 @@ export const membersModule: Record<string, RpcHandler> = {
     }
 
     ctx.db.transaction(() => {
+      const now = Date.now();
       ctx.db.run("DELETE FROM members WHERE id = ?", [member.id]);
       ctx.db.run("DELETE FROM grants WHERE team_id = ? AND user_id = ?", [access.team.id, member.user_id]);
+      ctx.db.run("UPDATE invites SET revoked_at = ? WHERE team_id = ? AND LOWER(email) = ? AND revoked_at IS NULL", [
+        now,
+        access.team.id,
+        member.email.toLowerCase(),
+      ]);
       ctx.db.run("DELETE FROM workspace_choices WHERE user_id = ? AND team_id = ?", [member.user_id, access.team.id]);
       ctx.db.run("DELETE FROM favorites WHERE user_id = ? AND file_id IN (SELECT id FROM files WHERE team_id = ?)", [
         member.user_id,
@@ -150,7 +156,7 @@ export const membersModule: Record<string, RpcHandler> = {
       ctx.db.run("DELETE FROM opens WHERE user_id = ? AND team_id = ?", [member.user_id, access.team.id]);
       ctx.db.run(
         "INSERT INTO events (id, team_id, kind, actor_id, actor_name, subject, at) VALUES (?, ?, 'member.removed', ?, ?, ?, ?)",
-        [newId("evt"), access.team.id, access.userId, access.member.name, member.name, Date.now()],
+        [newId("evt"), access.team.id, access.userId, access.member.name, member.name, now],
       );
     });
 

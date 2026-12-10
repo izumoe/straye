@@ -97,6 +97,26 @@ export type LoadedPage = {
 };
 
 /**
+ * Counts and replaces matches of `query` in `text`. Replacement is literal (`$&` is not interpreted as a backreference).
+ */
+export function replaceTextMatches(
+  text: string,
+  query: string,
+  replacement: string,
+  matchCase = false,
+): { next: string; count: number } {
+  if (!query) return { next: text, count: 0 };
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const regex = new RegExp(escaped, matchCase ? "g" : "gi");
+  let count = 0;
+  const next = text.replace(regex, () => {
+    count++;
+    return replacement;
+  });
+  return { next, count };
+}
+
+/**
  * Search across a paged file: each loaded page live (current to the keystroke), every other page from the index.
  * A loaded page answers from its doc alone, so its index rows, which run a second or so behind, never add stale or
  * double hits. Groups follow the page order, and the limit counts across both.
