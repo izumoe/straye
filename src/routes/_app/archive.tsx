@@ -6,14 +6,14 @@ import { type FileView, useFileActions } from "~/components/files/file-actions";
 import { type Column, FileRow, ListHeader } from "~/components/files/file-views";
 import { BatchBar, Page, PageHeader } from "~/components/files/page-bits";
 import { canEdit, useMe } from "~/components/signed-in";
+import { api } from "~/lib/api";
 import { relativeTime } from "~/lib/format";
 import { useQuery } from "~/lib/live";
 import { hasMod } from "~/lib/platform";
 import { prefetchLive, readsTeamFiles } from "~/lib/prefetch";
-import { api } from "../../../convex/_generated/api";
 
 export const Route = createFileRoute("/_app/archive")({
-  head: () => ({ meta: [{ title: "Archive | Straye" }] }),
+  head: () => ({ meta: [{ title: "Archive | Nollie" }] }),
   loader: ({ context }) => {
     if (readsTeamFiles(context.me)) prefetchLive(context.queryClient, api.files.archived, {});
   },

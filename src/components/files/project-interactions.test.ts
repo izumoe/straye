@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
-import { getFunctionName } from "convex/server";
-import { ConvexError } from "convex/values";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Id } from "../../../convex/_generated/dataModel";
+import type { Id } from "~/lib/api";
+import { RpcError, type RpcRef } from "~/lib/rpc";
 import type { FileView } from "./file-actions";
 import { ITEM_TYPE, useFileDrag, useFolderDrag, useProjectDrop } from "./file-drag";
 import { ProjectIcon } from "./project-icon";
@@ -15,11 +14,10 @@ vi.mock("../signed-in", () => ({
   useMe: () => ({ role: mocks.role }),
   canEdit: (me: { role: string }) => me.role !== "viewer",
 }));
-vi.mock("convex/react", () => ({
-  // As Convex's: callable, with withOptimisticUpdate giving the same mutation (the store isn't under test here).
-  useMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
+vi.mock("~/lib/live", () => ({
+  useMutation: (ref: RpcRef) => {
     const mutation = (...args: unknown[]) =>
-      (getFunctionName(ref) === "files:move" ? mocks.files : mocks.folders)(...args);
+      (ref.module === "files" && ref.fn === "move" ? mocks.files : mocks.folders)(...args);
     return Object.assign(mutation, { withOptimisticUpdate: () => mutation });
   },
 }));
@@ -136,7 +134,7 @@ describe("project dragging", () => {
     await drag(host.firstElementChild, "drop", data);
     expect(mocks.files).not.toHaveBeenCalled();
     mocks.role = "editor";
-    mocks.files.mockRejectedValueOnce(new ConvexError({ message: "Access changed" }));
+    mocks.files.mockRejectedValueOnce(new RpcError("Access changed", "not_allowed", 403));
     await act(() => root.render(createElement(Target)));
     await drag(host.firstElementChild, "drop", data);
     expect(mocks.notify).toHaveBeenCalledWith("Access changed", { tone: "error" });

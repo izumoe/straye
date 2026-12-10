@@ -1,9 +1,9 @@
 import { cn, SearchField } from "@straye/ui";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { api } from "~/lib/api";
 import { useQuery } from "~/lib/live";
 import { hasMod, useModKey } from "~/lib/platform";
-import { api } from "../../convex/_generated/api";
 import { AccountMenu } from "./account-menu";
 import { useProjectDrop } from "./files/file-drag";
 import { SidebarProjects } from "./files/sidebar-projects";
@@ -230,7 +230,7 @@ function ConnectClaudeCard() {
       <div className="flex flex-col gap-1.5 rounded-[12px] bg-card px-3 pt-3 pb-3.5 shadow-inner">
         <p className="text-[13.5px] leading-[18px] font-semibold">Connect Claude</p>
         <p className="text-[13px] leading-[18px] text-text-2">
-          Run one command, sign in with your Straye account, and Claude Code can design in your files.
+          Run one command, sign in with your Nollie account, and Claude Code can design in your files.
         </p>
       </div>
       <Link

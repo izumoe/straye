@@ -1,5 +1,5 @@
 import { MAX_SPLINE_BYTES, SPLINE_RUNTIME_PATH, splineFileProblem, splineLink, splineLinkProblem } from "@straye/doc";
-import { assetKeyFromUrl, assetUrl } from "../../../../convex/lib/assets";
+import { assetKeyFromUrl, assetUrl } from "../assets";
 import { fetchCapped } from "../fetch-capped";
 import { nameShim } from "../render/page";
 import { type BrowserEnv, withPage } from "./browser";

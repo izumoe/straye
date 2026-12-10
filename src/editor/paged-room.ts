@@ -1,7 +1,7 @@
 import { ShellDoc } from "@straye/doc";
 import type { Awareness } from "y-protocols/awareness";
 import * as Y from "yjs";
-import type { SyncStatus } from "~/lib/sync/convex-connect";
+import type { SyncStatus } from "~/lib/sync/hocuspocus-connect";
 
 // A file stored per page (packages/doc shell.ts), in the browser: the shell's doc over its own socket (pages,
 // tokens, libraries, the index of mains, each page's meta, and everyone's presence), and one doc per open page over

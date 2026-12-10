@@ -1,4 +1,4 @@
-import { thumbnailOutdated } from "../../convex/lib/thumbnails";
+import { thumbnailOutdated } from "~/lib/thumbnails";
 
 /**
  * Whether the dashboard card is out of date when the file opens: no picture, one drawn before the last edit

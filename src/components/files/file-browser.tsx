@@ -12,10 +12,9 @@ import {
 } from "@straye/ui";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { api, type Id } from "~/lib/api";
 import { useQuery } from "~/lib/live";
 import { hasMod, isTyping } from "~/lib/platform";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 import { EmptyState, Skeleton } from "../empty-state";
 import { GuestSharing } from "../guests/guest-sharing";
 import { ChevronDownIcon, ChevronRightIcon } from "../icons";

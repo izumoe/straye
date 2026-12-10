@@ -49,7 +49,7 @@ export function harnessConnect(harness: Harness, url: string, key?: string): Har
       return {
         hint: key
           ? "Run this once in a terminal. Claude Code uses the key from then on."
-          : "Run this once, then open /mcp in Claude Code, pick straye and Authenticate with your Straye account.",
+          : "Run this once, then open /mcp in Claude Code, pick straye and Authenticate with your Nollie account.",
         steps: [
           {
             kind: "command",
@@ -72,7 +72,7 @@ export function harnessConnect(harness: Harness, url: string, key?: string): Har
             ],
           }
         : {
-            hint: "Run both once: the second opens the browser to sign in with your Straye account.",
+            hint: "Run both once: the second opens the browser to sign in with your Nollie account.",
             steps: [
               { kind: "command", text: `codex mcp add ${NAME} --url ${url}` },
               { kind: "command", text: `codex mcp login ${NAME}` },

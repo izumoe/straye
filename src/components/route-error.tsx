@@ -31,7 +31,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
       title={transient ? "Reconnecting" : "Something went wrong"}
       subtitle={
         transient
-          ? "Straye can't reach its server for a moment. Trying again in a few seconds."
+          ? "Nollie can't reach its server for a moment. Trying again in a few seconds."
           : "This page didn't load. Try again, or go back to your files."
       }
       footer={error instanceof Error && !transient ? error.message.slice(0, 200) : undefined}

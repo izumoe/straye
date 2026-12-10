@@ -13,12 +13,12 @@ import {
 } from "~/components/files/file-views";
 import { BatchBar, NewFileButton, Page, PageHeader, useView, ViewToggle } from "~/components/files/page-bits";
 import { canEdit, useMe } from "~/components/signed-in";
+import { api } from "~/lib/api";
 import { useQuery } from "~/lib/live";
 import { prefetchLive, readsTeamFiles } from "~/lib/prefetch";
-import { api } from "../../../convex/_generated/api";
 
 export const Route = createFileRoute("/_app/")({
-  head: () => ({ meta: [{ title: "Recents | Straye" }] }),
+  head: () => ({ meta: [{ title: "Recents | Nollie" }] }),
   // Hovering Recents (from the editor's way back, or the sidebar) loads its files too, not just the page's code.
   loader: ({ context }) => {
     if (!readsTeamFiles(context.me)) return;

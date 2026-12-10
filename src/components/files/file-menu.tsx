@@ -1,8 +1,7 @@
 import { MenuItem, MenuSeparator, Submenu, SubmenuPopup, SubmenuTrigger } from "@straye/ui";
+import { api, type Id } from "~/lib/api";
 import { useQuery } from "~/lib/live";
 import { useModKey } from "~/lib/platform";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 import { canEdit, useMe } from "../signed-in";
 import { type FileView, type FolderView, useFileActions } from "./file-actions";
 

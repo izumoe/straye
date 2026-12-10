@@ -443,7 +443,7 @@ export async function scenesToPdf(scenes: Scene[], assets: PdfAssets, options: P
   set(pagesId, `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`);
   set(catalog, `<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
   const info = reserve();
-  set(info, `<< /Producer (Straye) /Title ${pdfString(options.title ?? scenes[0]?.name ?? "Export")} >>`);
+  set(info, `<< /Producer (Nollie) /Title ${pdfString(options.title ?? scenes[0]?.name ?? "Export")} >>`);
 
   // Assemble with byte offsets for the cross-reference table.
   const chunks: Uint8Array[] = [latin1("%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")];

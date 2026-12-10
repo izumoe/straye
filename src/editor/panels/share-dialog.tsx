@@ -1,12 +1,10 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Button, Select, useToast } from "@straye/ui";
-import { useAction, useMutation } from "convex/react";
 import { useCallback, useEffect } from "react";
 import { GuestSharing } from "~/components/guests/guest-sharing";
+import { api, type Id } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
-import { useQuery } from "~/lib/live";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { useAction, useMutation, useQuery } from "~/lib/live";
 import { useCollab, useCollabView } from "../collab";
 import { CloseIcon, LinkIcon } from "../icons";
 import { SharePrototypeRow } from "../prototype/share";

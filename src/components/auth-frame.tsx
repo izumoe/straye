@@ -30,7 +30,7 @@ export function AuthFrame({
         className="pointer-events-none absolute top-1/2 left-1/2 h-[660px] w-[1040px] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(circle,var(--dot)_1.1px,transparent_1.2px)] [--dot:#d9d9de] [background-size:24px_24px] [background-position:0_0] [mask-image:radial-gradient(closest-side,#000_35%,transparent_100%)] dark:[--dot:var(--color-canvas-dot)]"
       />
       <header className="absolute inset-x-0 top-10 flex items-center justify-center gap-2.5">
-        <span className="text-[13px] leading-4 tracking-normal text-text-2">Straye</span>
+        <span className="text-[13px] leading-4 tracking-normal text-text-2">Nollie</span>
       </header>
 
       <div className="relative w-[400px] max-w-full rounded-[26px] bg-well p-1.5 shadow-[0_0_0_1px_var(--color-well-line)]">

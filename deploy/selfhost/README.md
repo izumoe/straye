@@ -1,8 +1,7 @@
 # Self-hosting Straye
 
 Straye runs on one machine with Docker: the Convex backend (SQLite and uploads in a volume), Caddy in front with TLS,
-and optional Chromium (screenshots, exports, thumbnails) and a mail catcher. Billing is off when self-hosted: no
-plan limits apply.
+and optional Chromium (screenshots, exports, thumbnails) and a mail catcher.
 
 ```
 browser ──► Caddy ─┬─ APP_HOST    the app (static files, built by setup)

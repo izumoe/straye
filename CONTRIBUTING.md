@@ -17,9 +17,7 @@ unsigned commits can't be merged; `git rebase --signoff main` fixes a branch.
 
 ## Licensing of contributions
 
-- Everything outside `ee/` is AGPL-3.0 (LICENSE). Contributions there are accepted under the AGPL-3.0.
-- `ee/` is under its own licence (ee/LICENSE). Contributions there need a separate agreement, so please open an
-  issue first.
+Straye is AGPL-3.0 (LICENSE). Contributions are accepted under the AGPL-3.0.
 
 ## Working on the code
 

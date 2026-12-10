@@ -1,9 +1,6 @@
-import type { OptimisticLocalStore } from "convex/browser";
-import { type FunctionReference, getFunctionName } from "convex/server";
 import { describe, expect, it } from "vitest";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
-import type { FileView } from "../../../convex/files";
+import { api, type FileView, type Id } from "~/lib/api";
+import type { RpcRef } from "~/lib/rpc";
 import {
   archiveFiles,
   createFile,
@@ -12,6 +9,7 @@ import {
   isPending,
   moveFiles,
   moveFolder,
+  type OptimisticLocalStore,
   removeFiles,
   removeFolder,
   renameFile,
@@ -20,25 +18,28 @@ import {
   unarchiveFiles,
 } from "./optimistic";
 
-/** The loaded queries of a tab, as Convex's local store hands them to an optimistic update. */
+/** The loaded queries of a tab, as an optimistic update store sees them. */
 function fakeStore() {
-  const rows = new Map<string, { name: string; args: Record<string, unknown>; value: unknown }>();
-  const key = (query: FunctionReference<"query">, args: Record<string, unknown>) =>
-    `${getFunctionName(query)}|${JSON.stringify(args)}`;
+  // biome-ignore lint/suspicious/noExplicitAny: test fake for heterogeneous RPC queries
+  const rows = new Map<string, { name: string; args: Record<string, any>; value: any }>();
+  const refName = (query: RpcRef<unknown, unknown>) => `${query.module}:${query.fn}`;
+  // biome-ignore lint/suspicious/noExplicitAny: test fake
+  const key = (query: RpcRef<any, any>, args: Record<string, any>) => `${refName(query)}|${JSON.stringify(args)}`;
   const store = {
-    getQuery: (query: FunctionReference<"query">, args: Record<string, unknown> = {}) =>
-      rows.get(key(query, args))?.value,
-    getAllQueries: (query: FunctionReference<"query">) =>
-      [...rows.values()].filter((row) => row.name === getFunctionName(query)),
-    setQuery: (query: FunctionReference<"query">, args: Record<string, unknown>, value: unknown) =>
-      rows.set(key(query, args), { name: getFunctionName(query), args, value }),
+    // biome-ignore lint/suspicious/noExplicitAny: test fake
+    getQuery: (query: RpcRef<any, any>, args: Record<string, any> = {}) => rows.get(key(query, args))?.value,
+    // biome-ignore lint/suspicious/noExplicitAny: test fake
+    getAllQueries: (query: RpcRef<any, any>) => [...rows.values()].filter((row) => row.name === refName(query)),
+    // biome-ignore lint/suspicious/noExplicitAny: test fake
+    setQuery: (query: RpcRef<any, any>, args: Record<string, any>, value: any) =>
+      rows.set(key(query, args), { name: refName(query), args, value }),
   };
   return {
     store: store as unknown as OptimisticLocalStore,
-    load: (query: FunctionReference<"query">, args: Record<string, unknown>, value: unknown) =>
-      store.setQuery(query, args, value),
-    read: <T>(query: FunctionReference<"query">, args: Record<string, unknown> = {}) =>
-      store.getQuery(query, args) as T,
+    // biome-ignore lint/suspicious/noExplicitAny: test fake
+    load: (query: RpcRef<any, any>, args: Record<string, any>, value: any) => store.setQuery(query, args, value),
+    // biome-ignore lint/suspicious/noExplicitAny: test fake
+    read: <T>(query: RpcRef<any, any>, args: Record<string, any> = {}) => store.getQuery(query, args) as T,
   };
 }
 

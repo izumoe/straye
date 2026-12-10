@@ -1,4 +1,4 @@
-import { OAUTH_SCOPES } from "../../../../convex/lib/oauth";
+export const OAUTH_SCOPES = ["canvas", "offline_access"] as const;
 
 // OAuth discovery for the MCP server ("sign in with your Straye account"), per the MCP authorization spec. A client
 // that gets a 401 from <CONVEX_SITE_URL>/mcp reads the WWW-Authenticate header, fetches the protected resource
@@ -25,7 +25,7 @@ export const resourceMetadataUrl = (origin: string) => `${origin}${PROTECTED_RES
 /** The WWW-Authenticate challenge on a 401 from /mcp: where to discover sign-in, and which scopes to ask for. */
 export function bearerChallenge(origin: string, error?: { code: "invalid_token"; description: string }): string {
   const parts = [
-    `realm="Straye"`,
+    `realm="Nollie"`,
     `resource_metadata="${resourceMetadataUrl(origin)}"`,
     `scope="${OAUTH_SCOPES.join(" ")}"`,
   ];
@@ -68,7 +68,7 @@ export async function handleOAuthDiscovery(request: Request, hosts: DiscoveryHos
       authorization_servers: [`${site}${ISSUER_PATH}`],
       scopes_supported: [...OAUTH_SCOPES],
       bearer_methods_supported: ["header"],
-      resource_name: "Straye",
+      resource_name: "Nollie",
       resource_documentation: `${hosts.app.replace(/\/+$/, "")}/team/agents`,
     });
   }

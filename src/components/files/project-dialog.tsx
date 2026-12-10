@@ -1,11 +1,10 @@
 import { Button, Field, Input, Modal } from "@straye/ui";
-import { useAction, useMutation } from "convex/react";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { api, type Id } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
+import { useAction, useMutation } from "~/lib/live";
+import { projectIdentity } from "~/lib/project-identity";
 import { prepareProjectImage } from "~/lib/project-image";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
-import { projectIdentity } from "../../../convex/lib/projectIdentity";
 import type { FolderView } from "./file-actions";
 import * as optimistic from "./optimistic";
 import { ProjectIcon } from "./project-icon";
@@ -67,8 +66,12 @@ export function ProjectDialog({
         const details = project ? { name, domain } : projectIdentity(name);
         await update({ folderId: savedId.current, name: details.name, domain: details.domain ?? "" });
       } else savedId.current = await create({ identity: name, parentId });
-      if (imageBytes) await uploadImage({ folderId: savedId.current, bytes: imageBytes });
-      else if (imageRemoved) await removeImage({ folderId: savedId.current });
+      if (imageBytes) {
+        const bytes = new Uint8Array(imageBytes);
+        let binary = "";
+        for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i] ?? 0);
+        await uploadImage({ folderId: savedId.current, bytes: btoa(binary) });
+      } else if (imageRemoved) await removeImage({ folderId: savedId.current });
       if (!project) onCreated(savedId.current);
       onClose();
     } catch (failure) {

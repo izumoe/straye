@@ -1,7 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact from "@vitejs/plugin-react";
-import { defineConfig, loadEnv, type Plugin } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { themeBootScript } from "./packages/ui/src/theme";
 import { riveRuntime } from "./scripts/rive-runtime";
@@ -16,9 +16,8 @@ import { splineRuntime } from "./scripts/spline-runtime";
  */
 const BUILD_ID = Date.now().toString(36);
 
-// The app is a static single-page app: `vite build` writes index.html and hashed assets to dist/, served as they are
-// from a CDN (deploy/cloudflare). There is no server render and no Worker for pages; the browser reads the session
-// itself (src/lib/session.ts) and talks to Convex directly.
+// The app is a static single-page app: `vite build` writes index.html and hashed assets to dist/, served either by
+// the Node server (server/index.ts) or a CDN. The browser reads the session (src/lib/session.ts) and talks to /api.
 
 // Pre-bundled up front. When Vite discovers a dependency at request time it re-optimizes and reloads the page, and a
 // cache left by another branch (or a new import) can miss some, which once loaded two copies of yjs ("Yjs was already
@@ -30,9 +29,6 @@ const deps = [
   "react/jsx-runtime",
   "react/jsx-dev-runtime",
   "@tanstack/react-router > @tanstack/react-store",
-  "convex/browser",
-  "convex/server",
-  "convex/values",
   // Reads uploaded font files in the browser.
   "fontkit",
   "@base-ui/react/alert-dialog",
@@ -44,16 +40,10 @@ const deps = [
   "@base-ui/react/toggle",
   "@base-ui/react/toggle-group",
   "@base-ui/react/tooltip",
-  "@convex-dev/better-auth/client/plugins",
-  "better-auth/react",
-  "@better-auth/passkey/client",
+  "@hocuspocus/provider",
   "@hugeicons/react",
   "@hugeicons/core-free-icons",
   "@tanstack/react-query",
-  "convex/react",
-  "convex-helpers/react/cache",
-  "convex-helpers/react/cache/hooks",
-  "@convex-dev/react-query",
   // The editor's live doc. One copy of yjs matters: two break its type checks ("Yjs was already imported").
   "yjs",
   "y-indexeddb",
@@ -87,29 +77,7 @@ function themeBoot(): Plugin {
   };
 }
 
-/**
- * Warms connections to Convex while the app's code downloads: the socket (VITE_CONVEX_URL) and Better Auth on the
- * Convex site (VITE_CONVEX_SITE_URL). Requests to both are CORS without credentials, hence `crossorigin`.
- */
-function convexPreconnect(mode: string): Plugin {
-  const env = { ...loadEnv(mode, process.cwd(), "VITE_"), ...process.env };
-  const origins = [env.VITE_CONVEX_URL, env.VITE_CONVEX_SITE_URL].flatMap((url) => {
-    try {
-      return url ? [new URL(url).origin] : [];
-    } catch {
-      return [];
-    }
-  });
-  const links = [...new Set(origins)]
-    .map((origin) => `<link rel="preconnect" href="${origin}" crossorigin="anonymous" />`)
-    .join("\n    ");
-  return {
-    name: "straye-convex-preconnect",
-    transformIndexHtml: (html) => html.replace("<!-- convex-preconnect -->", links),
-  };
-}
-
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   plugins: [
     // File routes in src/routes, generated into src/routeTree.gen.ts. Each route's component is split into a chunk of
     // its own, as TanStack Start did, and the editor is a further lazy chunk (src/editor/load-editor.ts).
@@ -118,7 +86,6 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     viteReact(),
     themeBoot(),
-    convexPreconnect(mode),
     routePreload(),
     serviceWorker(BUILD_ID),
     // The Rive runtime's wasm and script, from this origin (scripts/rive-runtime.ts).
@@ -139,12 +106,19 @@ export default defineConfig(({ mode }) => ({
   worker: { format: "es" },
   build: { outDir: "dist", emptyOutDir: true },
   server: {
-    // the marketing site owns 5173. Canvas stays on 5174 so both can run at once, and strictPort keeps SITE_URL (the
-    // passkey origin set on the dev Convex deployment) from silently drifting to another port.
+    // the marketing site owns 5173. Canvas stays on 5174 so both can run at once.
     port: 5174,
     strictPort: true,
+    proxy: {
+      "/api": { target: process.env.VITE_API_ORIGIN || "http://127.0.0.1:3001", changeOrigin: true },
+      "/assets": { target: process.env.VITE_API_ORIGIN || "http://127.0.0.1:3001", changeOrigin: true },
+      "/docs": { target: process.env.VITE_API_ORIGIN || "http://127.0.0.1:3001", changeOrigin: true },
+      "/mcp": { target: process.env.VITE_API_ORIGIN || "http://127.0.0.1:3001", changeOrigin: true },
+      "/ws": { target: process.env.VITE_API_ORIGIN || "http://127.0.0.1:3001", ws: true, changeOrigin: true },
+      "/sync": { target: process.env.VITE_API_ORIGIN || "http://127.0.0.1:3001", ws: true, changeOrigin: true },
+    },
     // Agent worktrees live under .claude/; their config files must not trigger reloads here.
-    watch: { ignored: ["**/.claude/**", "**/.convex-tmp/**"] },
+    watch: { ignored: ["**/.claude/**"] },
   },
   preview: { port: 5174, strictPort: true },
-}));
+});

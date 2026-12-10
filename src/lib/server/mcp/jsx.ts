@@ -15,7 +15,7 @@ import {
   toTailwindJsx,
   withShaderImports,
 } from "@straye/doc";
-import { assetBase } from "../../../../convex/lib/assets";
+import { assetBase } from "../assets";
 
 // get_jsx and get_computed_styles, by these rules: styles are resolved to literal values, every element
 // is border-box, defaults are dropped, the root loses its place on the canvas, and the output is wrapped in

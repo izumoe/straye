@@ -31,7 +31,6 @@ import { Route as AppFilesIndexRouteImport } from './routes/_app/files.index'
 import { Route as AppFilesFolderIdRouteImport } from './routes/_app/files.$folderId'
 import { Route as AppTeamIndexRouteImport } from './routes/_app/team.index'
 import { Route as AppTeamAgentsRouteImport } from './routes/_app/team.agents'
-import { Route as AppTeamBillingRouteImport } from './routes/_app/team.billing'
 import { Route as AppTeamMembersRouteImport } from './routes/_app/team.members'
 import { Route as AppTeamOrganisationsRouteImport } from './routes/_app/team.organisations'
 import { Route as AppTeamSettingsRouteImport } from './routes/_app/team.settings'
@@ -145,11 +144,6 @@ const AppTeamAgentsRoute = AppTeamAgentsRouteImport.update({
   path: '/agents',
   getParentRoute: () => AppTeamRoute,
 } as any)
-const AppTeamBillingRoute = AppTeamBillingRouteImport.update({
-  id: '/billing',
-  path: '/billing',
-  getParentRoute: () => AppTeamRoute,
-} as any)
 const AppTeamMembersRoute = AppTeamMembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -186,7 +180,6 @@ export interface FileRoutesByFullPath {
   '/proto/$slug': typeof ProtoSlugRoute
   '/files/$folderId': typeof AppFilesFolderIdRoute
   '/team/agents': typeof AppTeamAgentsRoute
-  '/team/billing': typeof AppTeamBillingRoute
   '/team/members': typeof AppTeamMembersRoute
   '/team/organisations': typeof AppTeamOrganisationsRoute
   '/team/settings': typeof AppTeamSettingsRoute
@@ -211,7 +204,6 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/files/$folderId': typeof AppFilesFolderIdRoute
   '/team/agents': typeof AppTeamAgentsRoute
-  '/team/billing': typeof AppTeamBillingRoute
   '/team/members': typeof AppTeamMembersRoute
   '/team/organisations': typeof AppTeamOrganisationsRoute
   '/team/settings': typeof AppTeamSettingsRoute
@@ -240,7 +232,6 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/files/$folderId': typeof AppFilesFolderIdRoute
   '/_app/team/agents': typeof AppTeamAgentsRoute
-  '/_app/team/billing': typeof AppTeamBillingRoute
   '/_app/team/members': typeof AppTeamMembersRoute
   '/_app/team/organisations': typeof AppTeamOrganisationsRoute
   '/_app/team/settings': typeof AppTeamSettingsRoute
@@ -269,7 +260,6 @@ export interface FileRouteTypes {
     | '/proto/$slug'
     | '/files/$folderId'
     | '/team/agents'
-    | '/team/billing'
     | '/team/members'
     | '/team/organisations'
     | '/team/settings'
@@ -294,7 +284,6 @@ export interface FileRouteTypes {
     | '/'
     | '/files/$folderId'
     | '/team/agents'
-    | '/team/billing'
     | '/team/members'
     | '/team/organisations'
     | '/team/settings'
@@ -322,7 +311,6 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/files/$folderId'
     | '/_app/team/agents'
-    | '/_app/team/billing'
     | '/_app/team/members'
     | '/_app/team/organisations'
     | '/_app/team/settings'
@@ -501,13 +489,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTeamAgentsRouteImport
       parentRoute: typeof AppTeamRoute
     }
-    '/_app/team/billing': {
-      id: '/_app/team/billing'
-      path: '/billing'
-      fullPath: '/team/billing'
-      preLoaderRoute: typeof AppTeamBillingRouteImport
-      parentRoute: typeof AppTeamRoute
-    }
     '/_app/team/members': {
       id: '/_app/team/members'
       path: '/members'
@@ -548,7 +529,6 @@ const AppFilesRouteWithChildren = AppFilesRoute._addFileChildren(
 
 interface AppTeamRouteChildren {
   AppTeamAgentsRoute: typeof AppTeamAgentsRoute
-  AppTeamBillingRoute: typeof AppTeamBillingRoute
   AppTeamMembersRoute: typeof AppTeamMembersRoute
   AppTeamOrganisationsRoute: typeof AppTeamOrganisationsRoute
   AppTeamSettingsRoute: typeof AppTeamSettingsRoute
@@ -557,7 +537,6 @@ interface AppTeamRouteChildren {
 
 const AppTeamRouteChildren: AppTeamRouteChildren = {
   AppTeamAgentsRoute: AppTeamAgentsRoute,
-  AppTeamBillingRoute: AppTeamBillingRoute,
   AppTeamMembersRoute: AppTeamMembersRoute,
   AppTeamOrganisationsRoute: AppTeamOrganisationsRoute,
   AppTeamSettingsRoute: AppTeamSettingsRoute,

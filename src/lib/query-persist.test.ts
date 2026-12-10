@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { BUILD_ID, busterFor, forgetPersistedQueries, restoreQueries } from "./query-persist";
 
-const key = ["convexQuery", "files:recents", {}];
+const key = ["rpc", "files", "recents", {}];
 
 function copyFor(userId: string) {
   const source = new QueryClient();

@@ -1,3 +1,5 @@
+import { RpcError } from "./rpc";
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -62,6 +64,10 @@ export function plural(count: number, one: string, many = `${one}s`): string {
 
 /** Human error text from a Convex function error ("invalid" and role errors are written for people). */
 export function errorMessage(error: unknown): string {
+  if (error instanceof RpcError) {
+    if (error.status === 401 || error.code === "forbidden") return "Your session has ended. Sign in again.";
+    return error.message || "Something went wrong. Try again.";
+  }
   const data = (error as { data?: { message?: string; code?: string } } | undefined)?.data;
   if (data?.message) return data.message;
   if (data?.code === "forbidden") return "Your session has ended. Sign in again.";

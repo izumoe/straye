@@ -17,23 +17,20 @@ import {
   useToast,
 } from "@straye/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { useAction, useMutation } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { Skeleton } from "~/components/empty-state";
 import { DotsIcon, UserPlusIcon } from "~/components/icons";
 import { isAdmin, useMe } from "~/components/signed-in";
 import { Tag } from "~/components/tag";
 import { InviteDialog, ROLE_HELP, ROLE_LABEL, ROLE_OPTIONS, type Role } from "~/components/team/invite-dialog";
+import { api, type Id } from "~/lib/api";
 import { errorMessage, expiresIn, inSentence, lastSeen, plural } from "~/lib/format";
-import { useQuery } from "~/lib/live";
+import { useAction, useMutation, useQuery } from "~/lib/live";
 import { portraitFor } from "~/lib/people";
 import { prefetchLive } from "~/lib/prefetch";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 
 export const Route = createFileRoute("/_app/team/members")({
-  head: () => ({ meta: [{ title: "Members | Straye" }] }),
+  head: () => ({ meta: [{ title: "Members | Nollie" }] }),
   loader: ({ context }) => {
     prefetchLive(context.queryClient, api.members.list, {});
     prefetchLive(context.queryClient, api.invites.list, {});
@@ -47,7 +44,7 @@ type Member = {
   name: string;
   email: string;
   role: Role;
-  lastSeenAt: number;
+  lastSeenAt: number | null;
   isMe: boolean;
   pinned: boolean;
 };
@@ -123,7 +120,7 @@ function Members() {
               </span>
               <span className="w-[140px] shrink-0 text-sm leading-[18px]">{ROLE_LABEL[member.role]}</span>
               <span className="w-[140px] shrink-0 text-sm leading-[18px] text-text-2 max-sm:hidden">
-                {member.isMe ? "Now" : lastSeen(member.lastSeenAt)}
+                {member.isMe ? "Now" : lastSeen(member.lastSeenAt ?? 0)}
               </span>
               <span className="flex w-8 shrink-0 justify-center">
                 {admin && (!member.pinned || me.controller) && (
@@ -249,7 +246,12 @@ function RemoveMember({ member, onClose }: { member: Member | null; onClose: () 
   );
 }
 
-type Delivery = NonNullable<FunctionReturnType<typeof api.invites.list>[number]["delivery"]>;
+type Delivery = {
+  status: "sent" | "failed" | "manual" | "copied" | "not_configured";
+  at: number;
+  reason?: string;
+  messageId?: string;
+};
 
 /** The row's account of the current link: emailed, failed with a reason, or handed over by hand. */
 function DeliveryNote({ delivery }: { delivery: Delivery | null }) {
@@ -299,14 +301,9 @@ function PendingInvites() {
   async function onResend(inviteId: Id<"invites">) {
     try {
       const outcome = await resend({ inviteId });
-      if (outcome.result === "sent") notify(`Sent a new invite to ${outcome.email}`);
-      else if (outcome.link) {
+      if (outcome.link) {
         await navigator.clipboard.writeText(outcome.link).catch(() => {});
-        if (outcome.why === "failed") {
-          notify(`Couldn't email ${outcome.email}, the new invite link was copied instead`, { tone: "error" });
-        } else {
-          notify("Email isn't set up here, so the new invite link was copied.");
-        }
+        notify("New invite link copied.");
       }
     } catch (failure) {
       notify(errorMessage(failure), { tone: "error" });
@@ -315,14 +312,13 @@ function PendingInvites() {
 
   async function onCopyLink(inviteId: Id<"invites">) {
     try {
-      const { email, link } = await copyLink({ inviteId });
+      const link = await copyLink({ inviteId });
       const copy = () => navigator.clipboard.writeText(link);
       try {
         await copy();
-        notify(`Invite link for ${email} copied. Earlier links no longer work.`);
+        notify("Invite link copied. Earlier links no longer work.");
       } catch {
-        // The browser can refuse the clipboard once the request took a while; a click on the toast is fresh.
-        notify(`New invite link for ${email} is ready`, {
+        notify("New invite link is ready", {
           action: { label: "Copy", onClick: () => copy().then(() => notify("Invite link copied")) },
         });
       }
@@ -388,7 +384,14 @@ function PendingInvites() {
   );
 }
 
-type GuestRow = FunctionReturnType<typeof api.guests.list>[number];
+type GuestRow = {
+  memberId: Id<"members">;
+  userId: string;
+  name: string;
+  email: string;
+  lastSeenAt: number | null;
+  access: { grantId: Id<"grants">; kind: "folder" | "file"; name: string; expiresAt: number | null }[];
+};
 
 /**
  * People from outside the team who see only what was shared with them: what each can see, until when, and the
@@ -428,7 +431,7 @@ function Guests({ onPromote }: { onPromote: (guest: Member) => void }) {
                   <Tag>Guest</Tag>
                 </span>
                 <span className="truncate text-[13px] leading-4 text-text-2">
-                  {guest.email} · {lastSeen(guest.lastSeenAt)}
+                  {guest.email} · {lastSeen(guest.lastSeenAt ?? 0)}
                 </span>
               </span>
               <Menu>

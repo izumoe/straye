@@ -7,15 +7,15 @@ import { type Column, createdByColumn, FileRow, ListHeader } from "~/components/
 import { BatchBar, Page, PageHeader } from "~/components/files/page-bits";
 import { SidebarSearch } from "~/components/sidebar";
 import { canEdit, useMe } from "~/components/signed-in";
+import { api } from "~/lib/api";
 import { relativeTime } from "~/lib/format";
 import { useQuery } from "~/lib/live";
-import { api } from "../../../convex/_generated/api";
 
 export const Route = createFileRoute("/_app/search")({
   validateSearch: (search: Record<string, unknown>): { q: string } => ({
     q: typeof search.q === "string" ? search.q.slice(0, 100) : "",
   }),
-  head: () => ({ meta: [{ title: "Search | Straye" }] }),
+  head: () => ({ meta: [{ title: "Search | Nollie" }] }),
   component: Search,
 });
 

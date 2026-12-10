@@ -1,8 +1,8 @@
 import { Avatar, cn } from "@straye/ui";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Tag } from "~/components/tag";
+import { api } from "~/lib/api";
 import { useQuery } from "~/lib/live";
-import { api } from "../../../convex/_generated/api";
 import { SendIcon } from "./icons";
 
 // The comment box: a textarea that grows with its text, @mentions of team members (type @ and pick someone), Enter

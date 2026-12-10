@@ -1,7 +1,6 @@
 import { useToast } from "@straye/ui";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { useConvex, useMutation } from "convex/react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Skeleton } from "~/components/empty-state";
 import * as optimistic from "~/components/files/optimistic";
@@ -9,47 +8,31 @@ import { canEdit, isGuest, type Me, SignedIn, useMe } from "~/components/signed-
 import { type EditorComponent, LazyEditor, loadEditor, loadedEditor } from "~/editor/load-editor";
 import { FileHeader } from "~/editor/panels/file-header";
 import { isOpen, type Room, useRoom } from "~/editor/room";
-import { primeRoomPass, scheduleWarm } from "~/editor/room-pass";
+import { primeRoomPass } from "~/editor/room-pass";
 import { thumbnailStale } from "~/editor/thumbnail-stale";
+import { api, type FileView, type Id } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
-import { useLiveReady, useQuery } from "~/lib/live";
+import { useLiveReady, useMutation, useQuery } from "~/lib/live";
 import { portraitFor } from "~/lib/people";
 import { hasMod } from "~/lib/platform";
 import { prefetchLive } from "~/lib/prefetch";
+import { callRpc } from "~/lib/rpc";
 import { adoptLiveSession, requireSession } from "~/lib/session";
-import type { SyncClient } from "~/lib/sync/convex-connect";
-import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
-import type { FileView } from "../../convex/files";
 
 export const Route = createFileRoute("/file/$fileId")({
   beforeLoad: async ({ context, location }) => {
     const me = await requireSession(context.queryClient, location.href);
-    // No team: the dashboard explains why.
     if (!me.team) throw redirect({ to: "/" });
     return { me: me as Me };
   },
-  // Everything the editor waits on starts here, side by side (hovering a file's card or row preloads this route, and
-  // a click runs it): the editor's code, the file and the room pass start loading at once, so the header shows the
-  // file's name the moment it opens and the room connects without first asking Convex for a pass.
-  loader: ({ context, params, preload }) => {
+  loader: ({ context, params }) => {
     const fileId = params.fileId as Id<"files">;
     if (context.me.team.paused) return;
     void loadEditor();
-    const convex = context.convexQueryClient.convexClient;
-    const mint = () => convex.action(api.rooms.token, { fileId });
-    primeRoomPass(fileId, mint);
+    primeRoomPass(fileId, () => callRpc(api.rooms.token, { fileId }));
     prefetchLive(context.queryClient, api.files.get, { fileId });
-    // Hovered, not opened: once the pointer rests, fetch the file's shell and first page too, so the click shows
-    // the design from memory (editor/warm-file.ts, loaded with the editor's code).
-    if (preload)
-      scheduleWarm(fileId, () => {
-        void import("~/editor/warm-file").then(({ warmFile }) =>
-          warmFile(fileId, convex as unknown as SyncClient, mint),
-        );
-      });
   },
-  head: () => ({ meta: [{ title: "Straye" }] }),
+  head: () => ({ meta: [{ title: "Nollie" }] }),
   pendingComponent: () => <Loading />,
   component: EditorRoute,
 });
@@ -74,10 +57,8 @@ function WorkspaceOfFile({ fileId }: { fileId: Id<"files"> }) {
   const me = useMe();
   const switchToFile = useMutation(api.workspaces.switchToFile);
   const queryClient = useQueryClient();
-  const convex = useConvex();
   const ready = useLiveReady();
   const [switching, setSwitching] = useState(true);
-  // The workspace at the time of opening, so the switch runs once per file and not again once it has landed.
   const openedIn = useRef(me.team.id);
   useEffect(() => {
     if (!ready) return;
@@ -85,8 +66,7 @@ function WorkspaceOfFile({ fileId }: { fileId: Id<"files"> }) {
     setSwitching(true);
     switchToFile({ fileId })
       .then((teamId) => {
-        // From the live socket, so going back to the dashboard afterwards doesn't wait on the server again.
-        if (teamId && teamId !== openedIn.current) return adoptLiveSession(queryClient, convex);
+        if (teamId && teamId !== openedIn.current) return adoptLiveSession(queryClient);
       })
       .catch(() => {})
       .finally(() => {
@@ -95,7 +75,7 @@ function WorkspaceOfFile({ fileId }: { fileId: Id<"files"> }) {
     return () => {
       cancelled = true;
     };
-  }, [ready, fileId, switchToFile, queryClient, convex]);
+  }, [ready, fileId, switchToFile, queryClient]);
   // A paused workspace's files stay shut to its members; the dashboard explains and offers their other workspaces.
   if (me.team.paused && !switching) {
     return (
@@ -105,7 +85,7 @@ function WorkspaceOfFile({ fileId }: { fileId: Id<"files"> }) {
           The team that manages this workspace has paused it. Its files are safe and nothing has been changed.
         </p>
         <Link to="/" className="text-sm font-semibold text-text hover:underline">
-          Back to Straye
+          Back to Nollie
         </Link>
       </div>
     );
@@ -125,8 +105,8 @@ function backTarget(file: FileView | null | undefined) {
  * editor to open with before its own lookup has answered over the socket. The lookup replaces it as soon as it does.
  */
 function listedFile(queryClient: QueryClient, fileId: Id<"files">): FileView | undefined {
-  for (const name of ["files:recents", "files:inFolder", "files:search", "files:archived"]) {
-    for (const [, files] of queryClient.getQueriesData<FileView[]>({ queryKey: ["convexQuery", name] })) {
+  for (const fn of ["recents", "inFolder", "search", "archived"] as const) {
+    for (const [, files] of queryClient.getQueriesData<FileView[]>({ queryKey: ["rpc", "files", fn] })) {
       const file = files?.find((row) => row._id === fileId);
       if (file) return file;
     }
@@ -147,7 +127,7 @@ function FileEditor({ fileId, switching }: { fileId: Id<"files">; switching: boo
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (file) document.title = `${file.name} | Straye`;
+    if (file) document.title = `${file.name} | Nollie`;
   }, [file]);
 
   const back = (flush?: () => Promise<void>) => {

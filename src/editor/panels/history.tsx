@@ -10,23 +10,25 @@ import {
   Modal,
   useToast,
 } from "@straye/ui";
-import { useMutation } from "convex/react";
 import { useEffect, useRef, useState } from "react";
+import { api, type Id } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
-import { useQuery } from "~/lib/live";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
-import type { versionView } from "../../../convex/versions";
+import { useMutation, useQuery } from "~/lib/live";
 import { type Collab, useCollab, useCollabView } from "../collab";
 import { CloseIcon } from "../icons";
 import { usePresence, usePresenceValue } from "../presence";
 import { type EditorStore, useView } from "../store";
 
-// Version history (03 Editor, 8F6-0): a 300 px panel in place of the inspector. The current version on top, then
-// named versions and autosaves, newest first. Click one to preview it read-only on the canvas; restore brings it
-// back as an ordinary change, which syncs to everyone and which the person restoring can undo.
-
-type Version = typeof versionView.type;
+type PersonRef = { userId: string; name: string; email: string | null; kind: "person" | "agent"; guest: boolean };
+type Version = {
+  _id: string;
+  key: string;
+  createdAt: number;
+  name: string | null;
+  namedBy: PersonRef | null;
+  createdBy: PersonRef[];
+  edits: number;
+};
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

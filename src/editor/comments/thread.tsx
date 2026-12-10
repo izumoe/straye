@@ -1,14 +1,11 @@
 import { Menu } from "@base-ui/react/menu";
 import { Avatar, cn, MenuItem, MenuPopup, MenuSeparator, useToast } from "@straye/ui";
-import { useMutation } from "convex/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Tag } from "~/components/tag";
+import { api, type Id } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
-import { useQuery } from "~/lib/live";
+import { useMutation, useQuery } from "~/lib/live";
 import { portraitFor } from "~/lib/people";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
-import type { commentView } from "../../../convex/comments";
 import { useCollab, useCollabView } from "../collab";
 import { SparkIcon } from "../panels/people";
 import { type EditorStore, useEditor, useView } from "../store";
@@ -17,10 +14,16 @@ import { pinPoint, type Thread, useThreads } from "./layer";
 import { CommentBody, type Member, MentionInput, useMembers } from "./mention-input";
 import { shortAgo } from "./time";
 
-// The open comment (06 Dialogs and menus, 77C-0): a 320 px card beside its pin, with where it is and Resolve on
-// top, the conversation, and a reply box. The same card, empty, is where a new comment is written.
-
-type Comment = typeof commentView.type;
+type Comment = {
+  _id: string;
+  author: { userId: string; name: string; email: string | null; kind: "person" | "agent"; guest: boolean };
+  body: string;
+  mentions: string[];
+  createdAt: number;
+  editedAt: number | null;
+  mine: boolean;
+  canDelete: boolean;
+};
 
 const WIDTH = 320;
 

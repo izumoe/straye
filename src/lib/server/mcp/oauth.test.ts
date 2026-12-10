@@ -11,7 +11,7 @@ const hosts = (authorizationServer = async () => Response.json({})) => ({ site: 
 describe("MCP OAuth discovery", () => {
   it("challenges with the resource metadata URL, and marks a refused token invalid", () => {
     expect(bearerChallenge(SITE)).toBe(
-      `Bearer realm="Straye", resource_metadata="${SITE}/.well-known/oauth-protected-resource/mcp", scope="canvas offline_access"`,
+      `Bearer realm="Nollie", resource_metadata="${SITE}/.well-known/oauth-protected-resource/mcp", scope="canvas offline_access"`,
     );
     expect(bearerChallenge(SITE, { code: "invalid_token", description: 'Revoked "now"' })).toContain(
       `error="invalid_token", error_description="Revoked now"`,

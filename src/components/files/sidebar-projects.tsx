@@ -12,8 +12,8 @@ import {
 } from "@straye/ui";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useDeferredValue, useRef, useState } from "react";
+import { api } from "~/lib/api";
 import { useQuery } from "~/lib/live";
-import { api } from "../../../convex/_generated/api";
 import { DotsIcon, PlusIcon } from "../icons";
 import { canEdit, useMe } from "../signed-in";
 import { type FolderView, useFileActions } from "./file-actions";

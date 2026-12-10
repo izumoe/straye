@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Id } from "../../../convex/_generated/dataModel";
+import type { Id } from "~/lib/api";
 import type { FileView } from "./file-actions";
 import { ITEM_TYPE } from "./file-drag";
 import { useFileSelection } from "./file-selection";
@@ -14,10 +14,10 @@ vi.mock("../signed-in", () => ({
   useMe: () => ({ role: mocks.role }),
   canEdit: (me: { role: string }) => me.role !== "viewer",
 }));
-vi.mock("convex/react", () => ({
+vi.mock("~/lib/live", () => ({
   useMutation: () => Object.assign(mocks.move, { withOptimisticUpdate: () => mocks.move }),
+  useQuery: () => [],
 }));
-vi.mock("convex-helpers/react/cache/hooks", () => ({ useQuery: () => [] }));
 vi.mock("@straye/ui", async (original) => ({ ...(await original<object>()), useToast: () => mocks.notify }));
 
 const files: FileView[] = ["one", "two", "three", "scratch"].map(

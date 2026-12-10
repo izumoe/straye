@@ -4,7 +4,7 @@ import * as encoding from "lib0/encoding";
 import type { Awareness } from "y-protocols/awareness";
 import * as sync from "y-protocols/sync";
 import * as Y from "yjs";
-import type { SyncStatus } from "~/lib/sync/convex-connect";
+import type { SyncStatus } from "~/lib/sync/hocuspocus-connect";
 import type { Connection, Local, PagedConnect, Target } from "./paged-room";
 
 // Rooms for tests of a paged file in the browser (paged-room.test.ts, store-paged.test.ts): a fake server holding

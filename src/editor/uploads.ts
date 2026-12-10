@@ -1,58 +1,38 @@
-import type { ConvexReactClient } from "convex/react";
-import { ConvexError } from "convex/values";
-import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
+import { RpcError } from "~/lib/rpc";
 
-// Uploads go straight from the browser to storage (convex/assets.ts, convex/fonts.ts): Convex hands out a target,
-// the browser sends the bytes there, and Convex checks what arrived before recording it. A target is Convex
-// storage (POST, which answers with the storage id) or a presigned R2 PUT (the key it lands under is known).
-
-export type UploadTarget = { uploadId: Id<"pendingUploads">; url: string; method: "POST" | "PUT" };
-
-/**
- * Sends `body` to an upload target, with its type (Convex records it; R2 stores it with the staged object). Convex
- * storage answers with the storage id the upload is finished with; an R2 upload is found by its upload id alone.
- */
-export async function sendUpload(target: UploadTarget, body: Blob, type: string): Promise<Id<"_storage"> | undefined> {
-  const response = await fetch(target.url, { method: target.method, headers: { "Content-Type": type }, body });
-  if (!response.ok) throw new Error(`The upload didn't go through (${response.status}).`);
-  if (target.method === "PUT") return undefined;
-  const answer = (await response.json().catch(() => null)) as { storageId?: string } | null;
-  if (!answer?.storageId) throw new Error("The upload didn't go through.");
-  return answer.storageId as Id<"_storage">;
-}
-
-/** An Error with what Convex meant people to read, for toasts. */
+/** An Error with a human-readable message for toasts. */
 export function readable(error: unknown, fallback: string): Error {
-  if (error instanceof ConvexError) {
-    const message = (error.data as { message?: string } | null)?.message;
-    return new Error(message ?? fallback);
-  }
+  if (error instanceof RpcError) return new Error(error.message || fallback);
   return error instanceof Error ? error : new Error(fallback);
 }
 
-/** Uploads an image or a clip for a file (editors), resolving to its asset URL. */
+/** Uploads an image, video, Rive file, or thumbnail for a file, resolving to its asset URL. */
 export async function uploadAsset(
-  convex: ConvexReactClient,
-  pass: () => Promise<string>,
+  fileId: string,
   file: Blob,
   kind: "asset" | "thumbnail" = "asset",
   format?: number,
 ): Promise<string> {
-  const type = file.type || "application/octet-stream";
-  try {
-    const token = await pass();
-    const target = await convex.mutation(api.assets.uploadUrl, { pass: token, kind, type });
-    const storageId = await sendUpload(target, file, type);
-    const done = await convex.action(api.uploadsNode.finishAsset, {
-      pass: await pass(),
-      uploadId: target.uploadId,
-      kind,
-      ...(storageId ? { storageId } : {}),
-      ...(format !== undefined ? { format } : {}),
-    });
-    return done.url;
-  } catch (error) {
-    throw readable(error, "The upload didn't go through.");
+  const form = new FormData();
+  form.append("file", file);
+  form.append("fileId", fileId);
+  form.append("kind", kind);
+  if (format !== undefined) form.append("format", String(format));
+
+  const response = await fetch("/api/uploads/asset", {
+    method: "POST",
+    credentials: "include",
+    body: form,
+  });
+  const body = (await response.json().catch(() => null)) as
+    | { ok: true; data: { url: string } }
+    | { ok: false; error?: string }
+    | null;
+
+  if (!response.ok || !body?.ok) {
+    throw new Error(
+      (body && !body.ok ? body.error : undefined) ?? `The upload didn't go through (${response.status}).`,
+    );
   }
+  return body.data.url;
 }

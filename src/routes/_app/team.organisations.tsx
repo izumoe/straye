@@ -18,28 +18,27 @@ import {
 } from "@straye/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useAction, useConvex, useMutation } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
 import { type FormEvent, useRef, useState } from "react";
 import { EmptyState, Skeleton } from "~/components/empty-state";
 import { DotsIcon, PlusIcon } from "~/components/icons";
 import { useMe } from "~/components/signed-in";
 import { Tag } from "~/components/tag";
 import { InviteDialog, ROLE_LABEL, ROLE_OPTIONS, type Role } from "~/components/team/invite-dialog";
+import { api, type Id } from "~/lib/api";
 import { errorMessage, expiresIn, inSentence, lastSeen, plural, relativeTime, shortDate } from "~/lib/format";
-import { useQuery } from "~/lib/live";
+import { useAction, useMutation, useQuery } from "~/lib/live";
 import { portraitFor } from "~/lib/people";
 import { adoptLiveSession } from "~/lib/session";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 
 export const Route = createFileRoute("/_app/team/organisations")({
-  head: () => ({ meta: [{ title: "Organisations | Straye" }] }),
+  head: () => ({ meta: [{ title: "Organisations | Nollie" }] }),
   component: Organisations,
 });
 
-type Organisation = FunctionReturnType<typeof api.organisations.list>[number];
-type Event = FunctionReturnType<typeof api.organisations.activity>[number];
+// biome-ignore lint/suspicious/noExplicitAny: client org summary view from server RPC
+type Organisation = any;
+// biome-ignore lint/suspicious/noExplicitAny: activity event view from server RPC
+type Event = any;
 
 /**
  * Client organisations (Straye only): every client workspace, what is in it and who runs it, with the controls to
@@ -146,7 +145,6 @@ function OrgRow({ org, last, onManage }: { org: Organisation; last: boolean; onM
   const notify = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const convex = useConvex();
   const enter = useMutation(api.organisations.enter);
   const pause = useMutation(api.organisations.pause);
   const resume = useMutation(api.organisations.resume);
@@ -164,8 +162,7 @@ function OrgRow({ org, last, onManage }: { org: Organisation; last: boolean; onM
   async function openAsStaff() {
     try {
       await enter({ teamId: org._id });
-      // The session comes from the live socket, so landing in the organisation doesn't wait on the server again.
-      await adoptLiveSession(queryClient, convex);
+      await adoptLiveSession(queryClient);
       await navigate({ to: "/" });
     } catch (failure) {
       notify(errorMessage(failure), { tone: "error" });
@@ -284,21 +281,11 @@ function CreateDialog({
     onOpenChange(false);
     const settled = onStarted(label);
     try {
-      const made = await create({
+      await create({
         name: typed.name,
         ...(typed.email.trim() ? { adminEmail: typed.email.trim() } : {}),
       });
-      if (!made.invite) notify(`${label} is ready`);
-      else if (made.invite.result === "sent") notify(`${label} is ready. Invite sent to ${made.invite.email}`);
-      else if (made.invite.link) {
-        await navigator.clipboard.writeText(made.invite.link).catch(() => {});
-        notify(
-          made.invite.why === "failed"
-            ? `Couldn't email ${made.invite.email}, the invite link was copied instead`
-            : "Email isn't set up here, so the invite link was copied.",
-          made.invite.why === "failed" ? { tone: "error" } : undefined,
-        );
-      } else notify(`${label} is ready`);
+      notify(`${label} is ready`);
     } catch (failure) {
       setName(typed.name);
       setEmail(typed.email);
@@ -447,7 +434,8 @@ function DeleteDialog({ org, onClose }: { org: Organisation | null; onClose: () 
 
 // ---- Managing a client's people from here ----
 
-type OrgMember = FunctionReturnType<typeof api.organisations.members>[number];
+// biome-ignore lint/suspicious/noExplicitAny: member row from server RPC
+type OrgMember = any;
 
 function ManageDialog({ teamId, onClose }: { teamId: Id<"teams">; onClose: () => void }) {
   const org = useQuery(api.organisations.get, { teamId });
@@ -467,15 +455,9 @@ function ManageDialog({ teamId, onClose }: { teamId: Id<"teams">; onClose: () =>
   async function onResend(inviteId: Id<"invites">) {
     try {
       const outcome = await resend({ inviteId, teamId });
-      if (outcome.result === "sent") notify(`Sent a new invite to ${outcome.email}`);
-      else if (outcome.link) {
+      if (outcome.link) {
         await navigator.clipboard.writeText(outcome.link).catch(() => {});
-        notify(
-          outcome.why === "failed"
-            ? `Couldn't email ${outcome.email}, the new invite link was copied instead`
-            : "Email isn't set up here, so the new invite link was copied.",
-          outcome.why === "failed" ? { tone: "error" } : undefined,
-        );
+        notify("New invite link copied.");
       }
     } catch (failure) {
       fail(failure);
@@ -484,9 +466,9 @@ function ManageDialog({ teamId, onClose }: { teamId: Id<"teams">; onClose: () =>
 
   async function onCopyLink(inviteId: Id<"invites">) {
     try {
-      const { email, link } = await copyLink({ inviteId, teamId });
+      const link = await copyLink({ inviteId, teamId });
       await navigator.clipboard.writeText(link);
-      notify(`Invite link for ${email} copied. Earlier links no longer work.`);
+      notify("Invite link copied. Earlier links no longer work.");
     } catch (failure) {
       fail(failure);
     }
@@ -529,7 +511,7 @@ function ManageDialog({ teamId, onClose }: { teamId: Id<"teams">; onClose: () =>
                     {member.pinned && <Tag>Staff</Tag>}
                   </span>
                   <span className="truncate text-[12.5px] leading-4 text-text-2">
-                    {member.email} · {member.isMe ? "Now" : lastSeen(member.lastSeenAt)}
+                    {member.email} · {member.isMe ? "Now" : lastSeen(member.lastSeenAt ?? 0)}
                   </span>
                 </span>
                 <Select
@@ -648,7 +630,7 @@ function Activity() {
           >
             <span className="min-w-0 flex-1">
               <span className="font-semibold">{event.actorName}</span>{" "}
-              <span className="text-text-2">{EVENT_TEXT[event.kind](event)}</span>
+              <span className="text-text-2">{EVENT_TEXT[event.kind]?.(event) ?? event.kind}</span>
             </span>
             <span className="shrink-0 text-text-fade" title={new Date(event.at).toLocaleString()}>
               {inSentence(event.at)}

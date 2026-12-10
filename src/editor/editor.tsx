@@ -1,11 +1,10 @@
 import { docFromSnapshot, isManifest, type LibraryCopy } from "@straye/doc";
 import { useToast } from "@straye/ui";
-import { useConvex, useMutation } from "convex/react";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { api, type Id } from "~/lib/api";
+import { useConvex, useMutation } from "~/lib/live";
 import { THUMBNAIL_FORMAT } from "~/lib/page-thumbnail";
 import { colorFor } from "~/lib/sync/presence-wire";
-import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
 import { zoomToFit } from "./actions";
 import { Canvas } from "./canvas/canvas";
 import { Interactions } from "./canvas/interactions";
@@ -77,7 +76,7 @@ export function Editor({
   onBack: (flush: () => Promise<void>) => void;
 }) {
   const toast = useToast();
-  // Phones get the file view only (07 Mobile).
+  const convex = useConvex();
   const phone = useIsPhone();
   const locked = readOnly || phone;
   // The store swaps the open page's doc in as the page changes (paged-room.ts).
@@ -90,11 +89,7 @@ export function Editor({
     store.set({ readOnly: locked, ...(locked ? { tool: "move", editingText: null, pen: null, pathEdit: null } : {}) });
   }, [store, locked]);
   const guest = me.guest === true;
-  const convex = useConvex();
-  const collab = useMemo(
-    () => new Collab(fileId, room.pass, member, guest, convex),
-    [fileId, room.pass, member, guest, convex],
-  );
+  const collab = useMemo(() => new Collab(fileId, room.pass, member, guest), [fileId, room.pass, member, guest]);
   const view = useSyncExternalStore(
     collab.subscribe,
     () => collab.view,
@@ -181,7 +176,7 @@ export function Editor({
 
   // Uploads (images, thumbnails) go straight to storage with the room pass the sync uses (uploads.ts).
   useEffect(() => {
-    store.upload = (file: Blob) => uploadAsset(convex, async () => (await room.pass()).token, file);
+    store.upload = (file: Blob) => uploadAsset(fileId, file);
     store.onError = (error) =>
       toast(error instanceof Error ? error.message : "Something went wrong.", { tone: "error" });
     store.notify = (message) => toast(message);
@@ -190,12 +185,12 @@ export function Editor({
       fileId,
       token,
       detach: async (pageIds, refs) => {
-        await convex.action(api.docOps.detach, { pass: await token(), pageIds, refs });
+        await convex.action(api.docOps.detach, { fileId, pageIds, refs });
       },
       publishLibrary: async (library, note) => {
         try {
           return await convex.action(api.libraries.publish, {
-            pass: await token(),
+            fileId,
             library: JSON.stringify(library),
             ...(note ? { note } : {}),
           });
@@ -205,7 +200,7 @@ export function Editor({
       },
       keepSplineScene: async (url) => {
         try {
-          return await convex.action(api.uploadsNode.fetchSplineScene, { pass: await token(), url });
+          return await convex.action(api.uploadsNode.fetchSplineScene, { fileId, url });
         } catch (error) {
           throw readable(error, "The Spline scene didn't load. Try again.");
         }
@@ -213,7 +208,7 @@ export function Editor({
       latestLibrary: async (libraryFileId) => {
         try {
           const copy = await convex.action(api.libraries.latest, {
-            pass: await token(),
+            fileId,
             ...(libraryFileId ? { libraryFileId } : {}),
           });
           return JSON.parse(copy) as LibraryCopy;
@@ -236,13 +231,13 @@ export function Editor({
 
   const uploadThumbnail = useCallback(
     async (blob: Blob) => {
-      await uploadAsset(convex, async () => (await room.pass()).token, blob, "thumbnail", THUMBNAIL_FORMAT);
+      await uploadAsset(fileId, blob, "thumbnail", THUMBNAIL_FORMAT);
     },
-    [room, convex],
+    [fileId],
   );
   const requestServerThumbnail = useCallback(async () => {
-    await convex.mutation(api.thumbnailWork.request, { pass: (await room.pass()).token });
-  }, [room, convex]);
+    await convex.mutation(api.thumbnailWork.request, { fileId });
+  }, [fileId, convex]);
   const flushThumbnail = useThumbnails(store, uploadThumbnail, staleThumbnail, thumbnailUrl, requestServerThumbnail);
 
   useShortcuts(active, interactions, collab);

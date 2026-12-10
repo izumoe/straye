@@ -1,4 +1,4 @@
-import { THUMBNAIL_FORMAT } from "../../convex/lib/thumbnails";
+import { THUMBNAIL_FORMAT } from "~/lib/thumbnails";
 
 // The dashboard card's picture: the whole first page, not one artboard. Every visible top-level
 // node keeps its place on the canvas, the group is zoomed to fit the card with a small margin and centred, on the

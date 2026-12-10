@@ -1,6 +1,6 @@
 import { MAX_RIVE_BYTES, RIVE_RUNTIME_PATH, RIVE_TYPE, riveFileProblem } from "@straye/doc";
-import { assetKeyFromUrl, assetUrl } from "../../../../convex/lib/assets";
 import { type RiveContents, riveContents } from "../../rive-scene";
+import { assetKeyFromUrl, assetUrl } from "../assets";
 import { fetchCapped } from "../fetch-capped";
 import { nameShim } from "../render/page";
 import { type BrowserEnv, withPage } from "./browser";

@@ -27,27 +27,29 @@ export const PERSISTED = new Set([
   "workspaces:mine",
 ]);
 
-/** How long a kept copy is good for, and how long those queries stay in memory (and subscribed) once read. */
 export const PERSIST_MAX_AGE_MS = 7 * 24 * 60 * 60_000;
-/** Writes to IndexedDB at most this often: every live update rewrites the copy. */
 const WRITE_EVERY_MS = 1_000;
 
 export const busterFor = (userId: string) => `${BUILD_ID}:${userId}`;
 
 export function shouldPersist(query: Query): boolean {
-  const [kind, name] = query.queryKey as [unknown, unknown];
+  const [kind, mod, fn] = query.queryKey as [unknown, unknown, unknown];
   return (
-    kind === "convexQuery" &&
-    typeof name === "string" &&
-    PERSISTED.has(name) &&
+    kind === "rpc" &&
+    typeof mod === "string" &&
+    typeof fn === "string" &&
+    PERSISTED.has(`${mod}:${fn}`) &&
     query.state.status === "success" &&
     query.state.data !== undefined
   );
 }
 
-/** Keeps the persisted queries in memory (and so subscribed) as long as their copy is good. */
+/** Keeps the persisted queries in memory as long as their copy is good. */
 export function keepPersistedQueries(queryClient: QueryClient) {
-  for (const name of PERSISTED) queryClient.setQueryDefaults(["convexQuery", name], { gcTime: PERSIST_MAX_AGE_MS });
+  for (const name of PERSISTED) {
+    const [mod, fn] = name.split(":");
+    if (mod && fn) queryClient.setQueryDefaults(["rpc", mod, fn], { gcTime: PERSIST_MAX_AGE_MS });
+  }
 }
 
 function persister(initial?: Promise<PersistedClient | undefined>): Persister & { cancel(): void } {

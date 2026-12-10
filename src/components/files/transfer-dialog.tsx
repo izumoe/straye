@@ -1,11 +1,8 @@
 import { Button, Field, Modal, Select, useToast } from "@straye/ui";
-import { useMutation } from "convex/react";
 import { useState } from "react";
+import { api, type FileView, type Id } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
-import { useQuery } from "~/lib/live";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
-import type { FileView } from "../../../convex/files";
+import { useMutation, useQuery } from "~/lib/live";
 import { useMe } from "../signed-in";
 import { useSwitchWorkspace } from "../workspace-switcher";
 

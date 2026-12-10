@@ -1,17 +1,16 @@
 import { Button, ConfirmDialog, Input, Select, useToast } from "@straye/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useConvex, useMutation } from "convex/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { isAdmin, useMe } from "~/components/signed-in";
+import { api } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
-import { useQuery } from "~/lib/live";
+import { useMutation, useQuery } from "~/lib/live";
 import { prefetchLive } from "~/lib/prefetch";
 import { adoptLiveSession, forgetSession } from "~/lib/session";
-import { api } from "../../../convex/_generated/api";
 
 export const Route = createFileRoute("/_app/team/settings")({
-  head: () => ({ meta: [{ title: "Settings | Straye" }] }),
+  head: () => ({ meta: [{ title: "Settings | Nollie" }] }),
   loader: ({ context }) => prefetchLive(context.queryClient, api.teams.get, {}),
   component: Settings,
 });
@@ -55,7 +54,6 @@ function Settings() {
   const notify = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const convex = useConvex();
   const [name, setName] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [confirmName, setConfirmName] = useState("");
@@ -69,7 +67,7 @@ function Settings() {
     if (!team || name.trim() === team.name) return;
     try {
       await update({ name });
-      await adoptLiveSession(queryClient, convex);
+      await adoptLiveSession(queryClient);
       notify("Team name saved");
     } catch (failure) {
       notify(errorMessage(failure), { tone: "error" });

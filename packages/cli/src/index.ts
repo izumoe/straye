@@ -2,8 +2,8 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { installDocEngines } from "@straye/doc/engines";
-import type { Identity } from "../../../src/lib/server/mcp/convex";
 import { buildServer, type McpBackend } from "../../../src/lib/server/mcp/handler";
+import type { Identity } from "../../../src/lib/server/mcp/identity";
 import { errorResult, ToolError, type ToolResult } from "../../../src/lib/server/mcp/results";
 import { callTool } from "../../../src/lib/server/mcp/tools";
 import { NO_RENDERER } from "../../../src/lib/server/render/page";

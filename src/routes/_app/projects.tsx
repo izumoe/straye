@@ -6,14 +6,14 @@ import { FolderMoveItems } from "~/components/files/file-menu";
 import { FolderTile } from "~/components/files/file-views";
 import { Page, PageHeader } from "~/components/files/page-bits";
 import { canEdit, useMe } from "~/components/signed-in";
+import { api } from "~/lib/api";
 import { usePaginatedQuery } from "~/lib/live";
-import { api } from "../../../convex/_generated/api";
 
 export const Route = createFileRoute("/_app/projects")({
   validateSearch: (search: Record<string, unknown>): { q: string } => ({
     q: typeof search.q === "string" ? search.q.slice(0, 120) : "",
   }),
-  head: () => ({ meta: [{ title: "Projects | Straye" }] }),
+  head: () => ({ meta: [{ title: "Projects | Nollie" }] }),
   component: Projects,
 });
 

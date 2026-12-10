@@ -1,48 +1,39 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useAction } from "convex/react";
-import { ConvexQueryCacheProvider } from "convex-helpers/react/cache";
 import { useCallback, useEffect, useMemo } from "react";
 import { Editor } from "~/editor/editor";
 import { isOpen, useRoom } from "~/editor/room";
-import { useConvexAuth } from "~/lib/convex-auth";
-import { useQuery } from "~/lib/live";
-import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
+import { api, type Id } from "~/lib/api";
+import { useAction, useQuery } from "~/lib/live";
 
 // A file's share link. Team members are sent on to the editor. Anyone else sees the file read only when it is
 // shared with anyone who has the link, signed out, as "Anonymous"; a team-only file asks them to sign in.
 
 export const Route = createFileRoute("/f/$slug")({
-  head: () => ({ meta: [{ title: "Straye" }] }),
-  component: () => (
-    // Cached queries, as under <SignedIn>: the editor's panels use them.
-    <ConvexQueryCacheProvider>
-      <SharedFile />
-    </ConvexQueryCacheProvider>
-  ),
+  head: () => ({ meta: [{ title: "Nollie" }] }),
+  component: () => <SharedFile />,
 });
 
 function SharedFile() {
   const { slug } = Route.useParams();
   const navigate = useNavigate();
-  const auth = useConvexAuth();
-  const found = useQuery(api.sharing.resolve, auth.isLoading ? "skip" : { slug });
+  const me = useQuery(api.auth.me, {});
+  const authLoading = me === undefined;
+  const isAuthenticated = Boolean(me);
+  const found = useQuery(api.sharing.resolve, authLoading ? "skip" : { slug });
 
   useEffect(() => {
     if (!found) return;
     if (found.kind === "member")
       void navigate({ to: "/file/$fileId", params: { fileId: found.fileId }, replace: true });
-    if (found.kind !== "private" || auth.isLoading || auth.isAuthenticated) return;
-    // Just after signing in, the socket is still signed out for a moment and the link reads as private: give it the
-    // time <SignedIn> gives a session to settle before sending the person back to sign-in.
+    if (found.kind !== "private" || authLoading || isAuthenticated) return;
     const settle = setTimeout(
       () => void navigate({ to: "/sign-in", search: { redirect: `/f/${slug}` }, replace: true }),
       1500,
     );
     return () => clearTimeout(settle);
-  }, [found, auth.isLoading, auth.isAuthenticated, navigate, slug]);
+  }, [found, authLoading, isAuthenticated, navigate, slug]);
 
-  if (!found || found.kind === "member" || (found.kind === "private" && !auth.isAuthenticated)) {
+  if (!found || found.kind === "member" || (found.kind === "private" && !isAuthenticated)) {
     return <Message title="Opening file…" />;
   }
   if (found.kind === "missing") {
@@ -73,7 +64,7 @@ function PublicViewer({ slug, fileId, name }: { slug: string; fileId: Id<"files"
   );
 
   useEffect(() => {
-    document.title = `${name} | Straye`;
+    document.title = `${name} | Nollie`;
   }, [name]);
 
   if (!isOpen(room)) {
@@ -105,7 +96,7 @@ function Message({ title, body }: { title: string; body?: string }) {
       {body && <p className="max-w-xs text-sm leading-[1.45] tracking-normal text-text-2">{body}</p>}
       {body && (
         <Link to="/" className="text-sm font-semibold text-text hover:underline">
-          Go to Straye
+          Go to Nollie
         </Link>
       )}
     </div>

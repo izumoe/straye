@@ -1,58 +1,14 @@
 import { cn, Menu, MenuItem, MenuLabel, MenuPopup, MenuSeparator, MenuTrigger, useToast } from "@straye/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import type { OptimisticLocalStore } from "convex/browser";
-import { useConvex, useMutation } from "convex/react";
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+import { api, type Id } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
-import { useQuery } from "~/lib/live";
+import { useMutation, useQuery } from "~/lib/live";
 import { adoptLiveSession } from "~/lib/session";
-import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
 import { CheckIcon, ChevronDownIcon } from "./icons";
 import { useMe } from "./signed-in";
 import { Tag } from "./tag";
-
-// The workspace switcher. An account can be on several workspaces (the controller's own and the client organisations Straye
-// staff were placed in); the person works in one at a time, remembered on the server, and every query follows it.
-// Switching keeps the URL: the dashboard simply shows the other workspace.
-
-/**
- * The switch as the tab shows it before the server answers: the menu's tick and the workspace's name and role move
- * at once. Only `can` (what the controller's settings allow) waits for the server, and a paused workspace is left
- * to the server too, so its paused screen never flashes for someone it isn't paused for (controller staff).
- */
-function switchedTo(store: OptimisticLocalStore, { teamId }: { teamId: Id<"teams"> }) {
-  const mine = store.getQuery(api.workspaces.mine, {});
-  const target = mine?.workspaces.find((workspace) => workspace.teamId === teamId);
-  if (!mine || !target) return;
-  store.setQuery(
-    api.workspaces.mine,
-    {},
-    {
-      ...mine,
-      workspaces: mine.workspaces.map((workspace) => ({ ...workspace, current: workspace.teamId === teamId })),
-    },
-  );
-  const me = store.getQuery(api.auth.me, {});
-  if (!me?.team || target.paused) return;
-  store.setQuery(
-    api.auth.me,
-    {},
-    {
-      ...me,
-      team: {
-        ...me.team,
-        id: target.teamId,
-        name: target.name,
-        role: target.role,
-        kind: target.kind,
-        pinned: target.pinned,
-        paused: false,
-      },
-    },
-  );
-}
 
 // Whether a switch is on its way to the server. The name in the sidebar moves at once, but the pages under it still
 // show the old workspace until the server answers, so the shell dims them meanwhile rather than show one
@@ -81,17 +37,13 @@ export function useWorkspaceSwitching(): boolean {
  * queries answer for the new workspace in the same update that confirms the switch.
  */
 export function useSwitchWorkspace() {
-  const switchNow = useMutation(api.workspaces.switchTo);
-  const switchTo = useMemo(() => switchNow.withOptimisticUpdate(switchedTo), [switchNow]);
-  const convex = useConvex();
+  const switchTo = useMutation(api.workspaces.switchTo);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const notify = useToast();
   return useCallback(
     async (teamId: Id<"teams">) => {
       setSwitching(1);
-      // The switch waits for the socket; offline it would wait until it is back. The page comes back to life after a
-      // few seconds either way, and the switch lands whenever the server hears it.
       let released = false;
       const release = () => {
         if (released) return;
@@ -101,7 +53,7 @@ export function useSwitchWorkspace() {
       const giveUp = setTimeout(release, 6000);
       try {
         await switchTo({ teamId });
-        await adoptLiveSession(queryClient, convex);
+        await adoptLiveSession(queryClient);
         await navigate({ to: "/" });
       } catch (failure) {
         notify(errorMessage(failure), { tone: "error" });
@@ -110,14 +62,13 @@ export function useSwitchWorkspace() {
         release();
       }
     },
-    [switchTo, convex, queryClient, navigate, notify],
+    [switchTo, queryClient, navigate, notify],
   );
 }
 
 /** Joins a workspace from a pending invite and switches to it. */
 export function useAcceptInvite() {
   const accept = useMutation(api.onboarding.acceptPending);
-  const convex = useConvex();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const notify = useToast();
@@ -125,14 +76,14 @@ export function useAcceptInvite() {
     async (inviteId: Id<"invites">, teamName: string) => {
       try {
         await accept({ inviteId });
-        await adoptLiveSession(queryClient, convex);
+        await adoptLiveSession(queryClient);
         notify(`Welcome to ${teamName}`);
         await navigate({ to: "/" });
       } catch (failure) {
         notify(errorMessage(failure), { tone: "error" });
       }
     },
-    [accept, convex, queryClient, navigate, notify],
+    [accept, queryClient, navigate, notify],
   );
 }
 

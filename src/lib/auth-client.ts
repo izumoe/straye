@@ -1,20 +1,42 @@
-import { passkeyClient } from "@better-auth/passkey/client";
-import { convexClient, crossDomainClient } from "@convex-dev/better-auth/client/plugins";
-import { createAuthClient } from "better-auth/react";
-import { oauthQueryClient } from "./oauth-query";
+export interface AuthConfig {
+  oidc: boolean;
+  devAuth: boolean;
+}
 
-const convexSiteUrl = import.meta.env.VITE_CONVEX_SITE_URL as string | undefined;
-if (!convexSiteUrl)
-  throw new Error("VITE_CONVEX_SITE_URL is not set. Run `bunx convex dev --once` to write .env.local.");
+export async function getAuthConfig(): Promise<AuthConfig> {
+  const res = await fetch("/api/auth/config", { credentials: "include" });
+  if (!res.ok) return { oidc: false, devAuth: false };
+  return (await res.json()) as AuthConfig;
+}
 
-/**
- * Better Auth on the Convex site, from the static app on another origin. The cross-domain plugin keeps Better Auth's
- * cookies in this origin's localStorage and sends them as a Better-Auth-Cookie header (convex/auth.ts), so every call
- * is a plain CORS request without credentials. The OAuth query client carries an MCP client's signed sign-in request
- * (on /sign-in and /oauth/consent) into sign-in, continue and consent calls, so signing in picks up where the MCP
- * client's authorize request left off. It does nothing on other pages.
- */
-export const authClient = createAuthClient({
-  baseURL: convexSiteUrl,
-  plugins: [convexClient(), crossDomainClient(), passkeyClient(), oauthQueryClient()],
-});
+export function startOidcLogin(returnTo = "/"): void {
+  const query = new URLSearchParams({ returnTo });
+  window.location.assign(`/api/auth/login?${query}`);
+}
+
+export async function devLogin(email: string, name?: string): Promise<void> {
+  const res = await fetch("/api/auth/dev-login", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, ...(name ? { name } : {}) }),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(body?.error ?? `Sign in failed (${res.status}).`);
+  }
+}
+
+export async function signOut(): Promise<void> {
+  await fetch("/api/auth/logout", {
+    method: "POST",
+    credentials: "include",
+  });
+}
+
+export const authClient = {
+  getConfig: getAuthConfig,
+  startOidcLogin,
+  devLogin,
+  signOut,
+};

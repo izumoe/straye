@@ -1,9 +1,8 @@
 import { useToast } from "@straye/ui";
-import { useMutation } from "convex/react";
 import { type DragEvent, type MouseEvent, useMemo, useRef, useState } from "react";
+import { api, type Id } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { useMutation } from "~/lib/live";
 import { canEdit, useMe } from "../signed-in";
 import type { FileView } from "./file-actions";
 import * as optimistic from "./optimistic";

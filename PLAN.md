@@ -1,16 +1,15 @@
 # Straye
 
-An open-core design canvas for product teams and the agents working with them: real HTML and CSS on an infinite
+An open-source design canvas for product teams and the agents working with them: real HTML and CSS on an infinite
 canvas, live multiplayer, and an MCP server so coding agents can read and write designs. Hosted at straye.dev (the app
 and API on subdomains, e.g. api.straye.dev), self-hostable with `docker compose up`.
 
 Straye began as a fork of Pallo Canvas. The editor, document model, accounts and organisations carry over; the
-backend, loading path, self-hosting and billing are being rebuilt.
+backend, loading path and self-hosting are being rebuilt.
 
 ## Licence
 
-- Core: AGPL-3.0 (LICENSE). Third-party notices in NOTICE.
-- `ee/`: billing, SSO (later) and agency client workspaces, under ee/LICENSE. Core runs without it.
+- AGPL-3.0 (LICENSE). Third-party notices in NOTICE.
 - Contributions: DCO sign-off (CONTRIBUTING.md).
 
 ## Product decisions
@@ -26,24 +25,6 @@ backend, loading path, self-hosting and billing are being rebuilt.
 - Export PNG, JPG, WebP, SVG, PDF, and code (JSX plus Tailwind, HTML with SEO semantics and head tags).
 - No hosted websites: code export is the way out.
 - MCP server with 61 tools over Streamable HTTP, signed in with a Straye account or an access key.
-
-## Plans
-
-| | Free | Pro | Agency |
-|---|---|---|---|
-| Price | $0 | $12 per editor a month yearly, $15 monthly | $20 per editor a month yearly, $25 monthly |
-| Editors | 2 | per seat | per seat, controller and client workspaces |
-| Viewers and guests | unlimited, free | unlimited, free | unlimited, free |
-| Files | unlimited | unlimited | unlimited |
-| Agent (MCP) calls | 250 a week | no weekly cap (a hidden fair-use guard, `FAIR_USE_MCP_CALLS`) | no weekly cap |
-| Storage | 1 GB | 50 GB per editor | 200 GB per editor |
-| Version history | 7 days | all of it | all of it |
-
-Limits live in `convex/lib/plans.ts`. Calls through the local MCP server (`straye mcp`) run on the person's own
-machine and aren't counted.
-
-Creem is the merchant of record. Seats are editor seats, synced to `teams.seatLimit`; entitlements extend
-`convex/lib/features.ts`. Self-hosted Straye has billing off and unlimited entitlements.
 
 ## Target architecture
 
@@ -73,7 +54,6 @@ src/               The app (routes, components, lib)
 src/editor/        The editor: canvas, panels, shortcuts, sync client
 packages/ui/       UI primitives and tokens (Base UI)
 packages/doc/      The document model (Yjs) and its operations, shared by editor, sync and MCP
-ee/                Paid features under their own licence
 ```
 
 ## Document model
@@ -98,7 +78,7 @@ A file is a shell doc plus one Yjs doc per page:
 2. **Worker routes into Convex.** Assets through R2, fonts, versions, libraries, the MCP HTTP action, Browser
    Rendering, email; a static shell build; the Worker deleted.
 3. **Instant load and canvas performance**, plus the Playwright perf suite.
-4. **Self-serve sign-up, personal workspaces, Creem billing, quotas, rate limits.**
+4. **Self-serve sign-up, personal workspaces, rate limits.**
 5. **Self-host** with docker compose, docs, then the open-source pass.
 
 ## Feature plans

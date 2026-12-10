@@ -1,18 +1,16 @@
 import { Button, ConfirmDialog, cn, Field, Input, Modal, TextButton, useToast } from "@straye/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { useAction, useMutation } from "convex/react";
 import { type FormEvent, useState } from "react";
 import { CopyIcon } from "~/components/icons";
 import { isAdmin, useMe } from "~/components/signed-in";
+import { api, type Id } from "~/lib/api";
 import { errorMessage, inSentence } from "~/lib/format";
-import { useQuery } from "~/lib/live";
+import { useAction, useMutation, useQuery } from "~/lib/live";
 import { HARNESS_LABEL, HARNESSES, type Harness, harnessConnect } from "~/lib/mcp-connect";
 import { prefetchLive } from "~/lib/prefetch";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 
 export const Route = createFileRoute("/_app/team/agents")({
-  head: () => ({ meta: [{ title: "Agents | Straye" }] }),
+  head: () => ({ meta: [{ title: "Agents | Nollie" }] }),
   loader: ({ context }) => {
     prefetchLive(context.queryClient, api.agentGrants.list, {});
     prefetchLive(context.queryClient, api.accessKeys.list, {});
@@ -23,7 +21,7 @@ export const Route = createFileRoute("/_app/team/agents")({
 
 /** The MCP server's address: an HTTP action on the deployment's Convex site, so each deployment shows its own. */
 function useMcpUrl(): string {
-  return `${String(import.meta.env.VITE_CONVEX_SITE_URL ?? "").replace(/\/+$/, "")}/mcp`;
+  return typeof window === "undefined" ? "/mcp" : `${window.location.origin}/mcp`;
 }
 
 /**
@@ -142,7 +140,7 @@ function Agents() {
           <div className="flex flex-col gap-1">
             <h2 className="text-[17px] leading-[22px] font-semibold tracking-title">Connect an agent</h2>
             <p className="text-sm leading-5 text-text-2">
-              Pick where your agent runs, add Straye once, and sign in with your Straye account. It gets 61 tools for
+              Pick where your agent runs, add Nollie once, and sign in with your Nollie account. It gets 61 tools for
               editing nodes, pages and tokens, components, prototyping, breakpoints, the icon library, SEO, 3D,
               animation and Rive and Spline embeds, and you see it work on the canvas as it goes.
             </p>
@@ -205,7 +203,7 @@ function ConnectedAgents({ admin }: { admin: boolean }) {
       <div className="flex flex-col gap-[3px]">
         <h2 className="text-sm leading-[18px] font-semibold">Connected agents</h2>
         <p className="text-[13px] leading-4 text-text-2">
-          Agents signed in with a Straye account act as that person, with their role as it is now.{" "}
+          Agents signed in with a Nollie account act as that person, with their role as it is now.{" "}
           {admin ? "You see every one on the team." : "You see your own."}
         </p>
       </div>

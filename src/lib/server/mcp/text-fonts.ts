@@ -11,8 +11,8 @@ import {
   textStyle,
 } from "@straye/doc";
 import type { Font } from "fontkit";
-import { assetKeyFromUrl } from "../../../../convex/lib/assets";
 import { inUnicodeRange, openFont, parseFontFaces } from "../../../editor/exporters/fonts";
+import { assetKeyFromUrl } from "../assets";
 import type { RenderFont } from "./room-rpc";
 
 // Outline text in the Worker (boolean_nodes and flatten over MCP): the layer's family loaded from the team's uploads

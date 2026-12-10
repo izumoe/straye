@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { FileBrowser } from "~/components/files/file-browser";
+import { api, type Id } from "~/lib/api";
 import { prefetchLive, readsTeamFiles } from "~/lib/prefetch";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 
 export const Route = createFileRoute("/_app/files/$folderId")({
   // Hovering a folder or a project loads what it holds, not just the page's code.

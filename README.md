@@ -1,53 +1,53 @@
-# Straye
+# Nollie
 
-An open-core design canvas for product teams and the agents working with them. Straye draws real HTML and CSS on an
+> This is a fork of Straye (which began as a fork of Pallo Canvas), reworked to run as a standalone self-hosted Node.js + SQLite + Hocuspocus app without Convex.
+
+An open-source design canvas for product teams and the agents working with them. Nollie draws real HTML and CSS on an
 infinite canvas, with live multiplayer, and has an MCP server so coding agents can read and write designs.
 
 - **Canvas:** flex and grid layout, components and team libraries, breakpoints, prototyping, tokens with light and
   dark values, the pen tool and booleans, shader and video fills, Rive and Spline embeds, and Figma paste.
 - **Export:** PNG, JPG, WebP, SVG and PDF, plus code (JSX with Tailwind, or HTML with SEO semantics).
-- **Agents:** 61 MCP tools over Streamable HTTP, signed in with a Straye account or an access key. `straye mcp`
-  (packages/cli) runs them on the agent's own machine.
+- **Agents:** 61 MCP tools over Streamable HTTP, authenticated with an access key.
 - **Teams:** workspaces with admin, editor, viewer and guest roles. Agencies get client workspaces.
-
-Hosted at [straye.dev](https://straye.dev), or run it yourself with Docker: [deploy/selfhost](deploy/selfhost/README.md).
 
 ## Develop
 
-You need [bun](https://bun.sh) and a [Convex](https://convex.dev) deployment. A local one works without an account.
+Requires [Node.js](https://nodejs.org) (24+, with `node:sqlite`) and [bun](https://bun.sh) (for installing dependencies and running the Vite dev server).
 
 ```bash
 bun install
-bunx convex dev          # first run: pick a local deployment, then set its env (ENV.md)
-bun run dev              # the app on http://localhost:5174
+bun run build                                    # builds the SPA into dist/
+DEV_AUTH=1 bun run server                        # starts the server on http://localhost:3001 (and ws://.../ws)
 ```
 
-`bunx convex env set` needs at least `BETTER_AUTH_SECRET`, `ROOM_TOKEN_SECRET`, `SITE_URL=http://localhost:5174` and
-`ADMIN_EMAILS`. Open `/setup` to make the first account; with no email provider the link is printed to the
-deployment's logs. ENV.md lists every variable, and PLAN.md has the architecture.
+For hot-reloading UI development alongside the server:
 
 ```bash
-bun run typecheck && bun run typecheck:convex
+DEV_AUTH=1 bun run server                        # API, SQLite, blobs, and Hocuspocus on :3001
+bun run dev                                      # Vite dev server on http://localhost:5174 (proxies to :3001)
+```
+
+For SSO in production, set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `SITE_URL` (plus optional `ADMIN_EMAILS`, `S3_*`/`R2_*`, `DATA_DIR`, and `PORT`).
+
+```bash
+bun run typecheck
 bun run lint
-bun run test             # vitest, with convex-test for the backend
-bun run perf             # the Playwright load-time suite (perf/)
+bun run test
 ```
 
 ## Layout
 
 | Path | What's there |
 |---|---|
-| `src/` | The app: routes, the editor, the MCP tool implementations (`src/lib/server/mcp`) |
-| `convex/` | The backend: schema, auth, sync, files, versions, MCP, rate limits |
+| `src/` | The app: routes, the editor, and the MCP tool implementations (`src/lib/server/mcp`) |
+| `server/` | Standalone Node/Hono backend: SQLite, blobs, OIDC/dev auth, Hocuspocus sync, RPC, and MCP |
 | `packages/doc` | The document model (Yjs) shared by the editor, the backend and the MCP tools |
 | `packages/ui` | UI components |
-| `ee/` | Billing (Creem), under its own licence. Core runs without it |
-| `deploy/` | Hosting: Cloudflare for the hosted app, docker compose for self-hosting |
 
 ## Licence
 
-Everything outside `ee/` is [AGPL-3.0](LICENSE). `ee/` is under [its own licence](ee/LICENSE). Third-party notices
-are in [NOTICE](NOTICE). Straye began as a fork of Pallo Canvas.
+Licensed under [AGPL-3.0](LICENSE). Third-party notices are in [NOTICE](NOTICE). This project is a fork of Straye, which began as a fork of Pallo Canvas.
 
 Contributions are welcome under the DCO: see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately,
 as described in [SECURITY.md](SECURITY.md).

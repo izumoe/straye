@@ -281,7 +281,7 @@ function pageOf(doc: CanvasDoc, call: RoomCall, pageId?: unknown): string {
   const focused = call.focus?.pageId;
   if (focused && doc.page(focused)) return focused;
   const first = doc.pages()[0];
-  if (!first) throw new ToolError("This file has no pages yet. Open it in Straye once, then try again.");
+  if (!first) throw new ToolError("This file has no pages yet. Open it in Nollie once, then try again.");
   return first.id;
 }
 
@@ -608,7 +608,7 @@ function refuseUnreachable(text: string) {
   if (url === undefined) return;
   const shown = url.length > 60 ? `${url.slice(0, 60)}…` : url;
   throw new ToolError(
-    `The Straye MCP server can't reach the image ${shown}: only https URLs and data: URLs work. ` +
+    `The Nollie MCP server can't reach the image ${shown}: only https URLs and data: URLs work. ` +
       "Pass the image as an https URL or a data: URL instead.",
   );
 }

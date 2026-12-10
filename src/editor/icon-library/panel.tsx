@@ -1,10 +1,9 @@
 import { Popover } from "@base-ui/react/popover";
 import { ICON_SETS, type IconSetId, iconSvg, isIconSet } from "@straye/doc";
 import { cn, Tooltip } from "@straye/ui";
-import { useMutation } from "convex/react";
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "~/lib/live";
-import { api } from "../../../convex/_generated/api";
+import { api } from "~/lib/api";
+import { useMutation, useQuery } from "~/lib/live";
 import type { IconHit } from "../../lib/icons/search";
 import { useCollab } from "../collab";
 import { focusOnMount } from "../panels/controls";
@@ -138,19 +137,7 @@ function IconsPanel({
   const [error, setError] = useState<string | null>(null);
   const prefs = useQuery(api.icons.preferences, {});
   const recordUse = useMutation(api.icons.recordUse);
-  const toggleFavorite = useMutation(api.icons.toggleFavorite).withOptimisticUpdate((local, { icon }) => {
-    const current = local.getQuery(api.icons.preferences, {});
-    if (!current) return;
-    const on = !current.favorites.includes(icon);
-    local.setQuery(
-      api.icons.preferences,
-      {},
-      {
-        ...current,
-        favorites: on ? [icon, ...current.favorites] : current.favorites.filter((key) => key !== icon),
-      },
-    );
-  });
+  const toggleFavorite = useMutation(api.icons.toggleFavorite);
   const favorites = useMemo(() => new Set(prefs?.favorites ?? []), [prefs?.favorites]);
 
   // A new query or set starts again from the top.

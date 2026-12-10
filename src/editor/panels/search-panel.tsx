@@ -1,8 +1,8 @@
 import type { NodeData } from "@straye/doc";
 import { cn } from "@straye/ui";
-import { useConvex } from "convex/react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { api } from "../../../convex/_generated/api";
+import { api } from "~/lib/api";
+import { useConvex } from "~/lib/live";
 import { FOCUS_SEARCH, revealNode } from "../actions";
 import { CloseIcon, FrameIcon, RectangleIcon, SearchIcon, SvgIcon } from "../icons";
 import { type IndexHit, type LoadedPage, type SearchHit, searchFile, searchPaged } from "../search";
@@ -29,7 +29,7 @@ function useIndexHits(store: EditorStore, query: string): IndexHit[] {
     let live = true;
     const timer = setTimeout(async () => {
       try {
-        const hits = await convex.query(api.docOpsData.search, { pass: await room.token(), q });
+        const hits = await convex.query(api.docOpsData.search, { fileId: room.fileId, q });
         if (live) setFound({ query: q, hits });
       } catch {
         // Offline: the loaded pages still answer.

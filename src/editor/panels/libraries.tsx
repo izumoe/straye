@@ -12,9 +12,9 @@ import {
 } from "@straye/doc";
 import { Button, ConfirmDialog, cn } from "@straye/ui";
 import { useEffect, useMemo, useState } from "react";
+import { api } from "~/lib/api";
 import { inSentence, plural } from "~/lib/format";
 import { useQuery } from "~/lib/live";
-import { api } from "../../../convex/_generated/api";
 import { useCollab } from "../collab";
 import { CloseIcon } from "../icons";
 import { detachAcrossPages } from "../pages";

@@ -1,22 +1,21 @@
-import { convexQuery } from "@convex-dev/react-query";
-import { Button, Field, Input } from "@straye/ui";
+import { Button } from "@straye/ui";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "convex/react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { AuthFrame, FormError } from "~/components/auth-frame";
 import { SignUpNote } from "~/components/sign-up-note";
+import { api } from "~/lib/api";
 import { authClient } from "~/lib/auth-client";
-import { useConvexAuth } from "~/lib/convex-auth";
 import { errorMessage, expiresIn, shortDate } from "~/lib/format";
+import { useMutation, useQuery } from "~/lib/live";
+import { rpcQueryOptions } from "~/lib/rpc";
 import { forgetSession } from "~/lib/session";
-import { api } from "../../convex/_generated/api";
 
-const lookup = (token: string) => convexQuery(api.invites.lookup, { token });
+const lookup = (token: string) => rpcQueryOptions(api.invites.lookup, { token });
 
 export const Route = createFileRoute("/join/$token")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(lookup(params.token)),
-  head: () => ({ meta: [{ title: "Join | Straye" }] }),
+  head: () => ({ meta: [{ title: "Join | Nollie" }] }),
   component: Join,
 });
 
@@ -30,10 +29,8 @@ function Join() {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Whether someone is signed in already, read live over the socket (the page itself is public).
-  const auth = useConvexAuth();
-  const session = useQuery(api.auth.me, auth.isAuthenticated ? {} : "skip");
-  const accept = useMutation(api.onboarding.acceptPending);
+  const session = useQuery(api.auth.me, {});
+  const accept = useMutation(api.invites.accept);
 
   if (invite.status === "used") {
     return (
@@ -50,7 +47,7 @@ function Join() {
     );
   }
 
-  if (invite.status === "expired") {
+  if (invite.status !== "valid") {
     const who = invite.inviterName ? firstName(invite.inviterName) : "an admin";
     return (
       <AuthFrame
@@ -68,17 +65,30 @@ function Join() {
     );
   }
 
-  const email = invite.email;
+  const email = invite.email as string;
+  const role = invite.role as keyof typeof roleName;
 
-  // Someone who already has an account (invited to a second workspace, or invited again) joins from here signed in.
-  if (session && session.email.toLowerCase() === email) {
+  async function joinSignedIn() {
+    setBusy(true);
+    setError(null);
+    try {
+      await accept({ token });
+      forgetSession(queryClient);
+      await navigate({ to: "/", reloadDocument: true });
+    } catch (failure) {
+      setError(errorMessage(failure));
+      setBusy(false);
+    }
+  }
+
+  if (session && session.email.toLowerCase() === email.toLowerCase()) {
     return (
       <AuthFrame
         title={`Join ${invite.teamName}`}
         subtitle={
           invite.inviterName
-            ? `${firstName(invite.inviterName)} invited you as ${roleName[invite.role]}. You're signed in, so one click joins.`
-            : `You're joining as ${roleName[invite.role]}.`
+            ? `${firstName(invite.inviterName)} invited you as ${roleName[role]}. You're signed in, so one click joins.`
+            : `You're joining as ${roleName[role]}.`
         }
         narrow
         footer={`Signed in as ${session.email}.`}
@@ -90,6 +100,7 @@ function Join() {
       </AuthFrame>
     );
   }
+
   if (session) {
     return (
       <AuthFrame
@@ -110,93 +121,25 @@ function Join() {
     );
   }
 
-  async function joinSignedIn() {
-    setBusy(true);
-    setError(null);
-    try {
-      await accept({ token });
-      forgetSession(queryClient);
-      await navigate({ to: "/", reloadDocument: true });
-    } catch (failure) {
-      setError(errorMessage(failure));
-      setBusy(false);
-    }
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    // From the form, not React state, so what was typed while the page was loading counts too.
-    const form = new FormData(event.currentTarget);
-    const name = String(form.get("name") ?? "");
-    const password = String(form.get("password") ?? "");
-    setBusy(true);
-    setError(null);
-    // The token rides along with the sign-up; the server refuses the account without it (see convex/auth.ts).
-    const { error: failed } = await authClient.signUp.email({
-      email,
-      password,
-      name: name.trim(),
-      inviteToken: token,
-    } as Parameters<typeof authClient.signUp.email>[0]);
-    setBusy(false);
-    if (failed) {
-      setError(
-        failed.code === "PASSWORD_TOO_SHORT"
-          ? "Use 8 characters or more."
-          : failed.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL" || failed.code === "USER_ALREADY_EXISTS"
-            ? "You already have an account. Sign in, and you can join the team from there."
-            : failed.code === "INVITE_REQUIRED"
-              ? "This invite can't be used any more. Ask for a new one."
-              : (failed.message ?? "That didn't work. Try again."),
-      );
-      return;
-    }
-    forgetSession(queryClient);
-    await navigate({ to: "/add-passkey" });
-  }
-
   return (
     <AuthFrame
       title={`Join ${invite.teamName}`}
       subtitle={
         invite.inviterName
-          ? invite.role === "guest"
-            ? `${firstName(invite.inviterName)} shared work with you. Create your account to see it and leave comments.`
-            : `${firstName(invite.inviterName)} invited you as ${roleName[invite.role]}. Create your account to open the team's files.`
-          : `You're joining as ${roleName[invite.role]}. Create your account to open the team's files.`
+          ? `${firstName(invite.inviterName)} invited you to ${invite.teamName} as ${roleName[role]}. Sign in as ${email} to accept.`
+          : `Sign in as ${email} to join ${invite.teamName}.`
       }
       narrow
-      footer={`${invite.inviterName ? `Invite from ${invite.inviterName}` : "Setup link"}, ${expiresIn(invite.expiresAt)}.`}
+      footer={invite.expiresAt ? `Invite expires in ${expiresIn(invite.expiresAt)}.` : undefined}
     >
-      <form method="post" onSubmit={submit} className="flex w-full flex-col gap-6">
-        <div className="flex w-full flex-col gap-3.5">
-          <Field label="Your name" htmlFor="name">
-            <Input id="name" name="name" required autoFocus autoComplete="name" maxLength={80} />
-          </Field>
-          <Field label="Email" htmlFor="email">
-            <Input id="email" type="email" value={email} readOnly autoComplete="username" />
-          </Field>
-          <Field
-            label="Password"
-            htmlFor="password"
-            note={<span className="text-text-fade">8 characters or more</span>}
-          >
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              placeholder="Choose a password"
-            />
-          </Field>
-          {error && <FormError>{error}</FormError>}
-        </div>
-        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
-          {busy ? "Creating your account" : "Create account"}
-        </Button>
-      </form>
+      <Button
+        variant="primary"
+        size="lg"
+        className="w-full"
+        onClick={() => void navigate({ to: "/sign-in", search: { redirect: `/join/${token}` } })}
+      >
+        Sign in to join
+      </Button>
     </AuthFrame>
   );
 }

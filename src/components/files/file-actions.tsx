@@ -1,11 +1,9 @@
 import { Button, ConfirmDialog, Field, Input, Modal, useToast } from "@straye/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { useMutation } from "convex/react";
 import { createContext, type FormEvent, type ReactNode, useContext, useMemo, useState } from "react";
+import { api, type FileView, type Id } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
-import type { FileView } from "../../../convex/files";
+import { useMutation } from "~/lib/live";
 import * as optimistic from "./optimistic";
 import { ProjectDialog } from "./project-dialog";
 import { TransferDialog, type TransferMode } from "./transfer-dialog";

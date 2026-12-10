@@ -1,12 +1,12 @@
 import { cn } from "@straye/ui";
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { useMe } from "~/components/signed-in";
+import { api } from "~/lib/api";
 import { useQuery } from "~/lib/live";
 import { prefetchLive } from "~/lib/prefetch";
-import { api } from "../../../convex/_generated/api";
 
 export const Route = createFileRoute("/_app/team")({
-  head: () => ({ meta: [{ title: "Team settings | Straye" }] }),
+  head: () => ({ meta: [{ title: "Team settings | Nollie" }] }),
   loader: ({ context }) => prefetchLive(context.queryClient, api.teams.get, {}),
   component: TeamLayout,
 });
@@ -17,9 +17,6 @@ const tabs = [
   { to: "/team/agents", label: "Agents" },
 ] as const;
 
-/** Where billing is on (convex/billing.ts): everyone sees the plan, admins change it. */
-const billingTab = { to: "/team/billing", label: "Billing" } as const;
-
 /** Only the controller's own admins, in the controller's own workspace, see the client organisations. */
 const organisationsTab = { to: "/team/organisations", label: "Organisations" } as const;
 
@@ -28,15 +25,11 @@ function TeamLayout() {
   const me = useMe();
   // Live, so a rename on the Settings tab shows here at once.
   const team = useQuery(api.teams.get, {});
-  const billing = useQuery(api.billing.status, {});
   const { pathname } = useLocation();
   // Agents hide where Straye turned them off for this workspace.
   const base = me.team.can.agents ? tabs : tabs.filter((tab) => tab.to !== "/team/agents");
-  const billed = billing?.enabled && me.team.kind !== "client" ? [...base, billingTab] : base;
   const shown =
-    me.controller && me.team.kind === "controller" && me.team.can.clientWorkspaces
-      ? [...billed, organisationsTab]
-      : billed;
+    me.controller && me.team.kind === "controller" && me.team.can.clientWorkspaces ? [...base, organisationsTab] : base;
   return (
     <main className="flex min-w-0 flex-1 flex-col">
       <div className="shadow-[inset_0_-1px_0_var(--color-border)]">

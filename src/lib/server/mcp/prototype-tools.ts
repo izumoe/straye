@@ -43,7 +43,7 @@ function pageFor(doc: CanvasDoc, call: RoomCall, pageId: unknown): string {
   const focused = call.focus?.pageId;
   if (focused && doc.page(focused)) return focused;
   const first = doc.pages()[0];
-  if (!first) throw new ToolError("This file has no pages yet. Open it in Straye once, then try again.");
+  if (!first) throw new ToolError("This file has no pages yet. Open it in Nollie once, then try again.");
   return first.id;
 }
 

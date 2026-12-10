@@ -1,8 +1,11 @@
-import type { OptimisticLocalStore } from "convex/browser";
-import type { FunctionReturnType } from "convex/server";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
-import type { FileView } from "../../../convex/files";
+import { api, type FileView, type Id } from "~/lib/api";
+import type { RpcRef } from "~/lib/rpc";
+
+export interface OptimisticLocalStore {
+  getQuery<Args, Result>(query: RpcRef<Args, Result>, args?: Args): Result | undefined;
+  getAllQueries<Args, Result>(query: RpcRef<Args, Result>): Array<{ args: Args; value: Result | undefined }>;
+  setQuery<Args, Result>(query: RpcRef<Args, Result>, args: Args, value: Result | undefined): void;
+}
 
 // What the dashboard shows the moment a file action is taken, before the server answers. Convex applies these to the
 // queries already loaded in the tab and drops them when the mutation's own result arrives (or it fails, which puts
@@ -348,8 +351,25 @@ export function duplicateFiles(store: OptimisticLocalStore, { fileIds }: { fileI
 // ---- Folders ----
 
 type FolderLists = {
-  all: FunctionReturnType<typeof api.folders.all>[number];
-  summary: FunctionReturnType<typeof api.folders.catalog>[number];
+  all: {
+    _id: Id<"folders">;
+    name: string;
+    parentId: Id<"folders"> | null;
+    fileCount?: number;
+    isProject?: boolean;
+    domain?: string | null;
+    imageUrl?: string | null;
+    createdAt?: number;
+  };
+  summary: {
+    _id: Id<"folders">;
+    name: string;
+    parentId: Id<"folders"> | null;
+    isProject?: boolean;
+    domain?: string | null;
+    imageUrl?: string | null;
+    createdAt?: number;
+  };
 };
 
 /** Rewrites every loaded folder list (Files' folders, the catalog, the sidebar's projects); null drops a folder. */

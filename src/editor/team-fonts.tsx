@@ -1,11 +1,10 @@
-import { useAction, useMutation } from "convex/react";
 import { useCallback, useEffect, useMemo } from "react";
-import { useQuery } from "~/lib/live";
-import { api } from "../../convex/_generated/api";
-import { FONT_TYPES, type FontMeta, fontMeta, MAX_FONT_BYTES, sniffFontFormat } from "../../convex/lib/fontMeta";
+import { api } from "~/lib/api";
+import { FONT_TYPES, type FontMeta, fontMeta, MAX_FONT_BYTES, sniffFontFormat } from "~/lib/font-meta";
+import { useMutation, useQuery } from "~/lib/live";
 import { fontFaceCss, setTeamFonts, type TeamFont } from "./fonts";
 import { useEditor } from "./store";
-import { readable, sendUpload } from "./uploads";
+import { readable } from "./uploads";
 
 // Team fonts in the editor: the list from Convex becomes @font-face rules in the document (so the canvas, image
 // exports and thumbnails, which read the document's stylesheets, all draw them), and uploads go straight to storage
@@ -82,42 +81,34 @@ export async function readFontMeta(file: File, bytes: Uint8Array): Promise<FontM
 
 /** Upload and remove, for editors and admins. Throws with a message for the person. */
 export function useTeamFontActions() {
-  const target = useMutation(api.fonts.uploadUrl);
-  const finish = useAction(api.uploadsNode.finishFont);
   const removeFamily = useMutation(api.fonts.remove);
-  const upload = useCallback(
-    async (files: File[]): Promise<FontMeta[]> => {
-      const done: FontMeta[] = [];
-      for (const file of files) {
-        if (file.size > MAX_FONT_BYTES) throw new Error(`${file.name} is over 10 MB.`);
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const format = sniffFontFormat(bytes);
-        if (!format) throw new Error(`${file.name} isn't a WOFF2, WOFF, TTF or OTF font.`);
-        const meta = await readFontMeta(file, bytes);
-        try {
-          const upload = await target({});
-          const storageId = await sendUpload(
-            upload,
-            new Blob([bytes as BlobPart], { type: FONT_TYPES[format] }),
-            FONT_TYPES[format],
-          );
-          await finish({
-            uploadId: upload.uploadId,
-            ...(storageId ? { storageId } : {}),
-            family: meta.family,
-            weight: meta.weight,
-            style: meta.style,
-            fileName: file.name,
-          });
-        } catch (error) {
-          throw readable(error, `Uploading ${file.name} didn't work.`);
-        }
-        done.push(meta);
+  const upload = useCallback(async (files: File[]): Promise<FontMeta[]> => {
+    const done: FontMeta[] = [];
+    for (const file of files) {
+      if (file.size > MAX_FONT_BYTES) throw new Error(`${file.name} is over 10 MB.`);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const format = sniffFontFormat(bytes);
+      if (!format) throw new Error(`${file.name} isn't a WOFF2, WOFF, TTF or OTF font.`);
+      const meta = await readFontMeta(file, bytes);
+      const form = new FormData();
+      form.append("file", new File([bytes.buffer as ArrayBuffer], file.name, { type: FONT_TYPES[format] }));
+      form.append("family", meta.family);
+      form.append("weight", String(meta.weight));
+      form.append("style", meta.style);
+      form.append("fileName", file.name);
+      const response = await fetch("/api/uploads/font", {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+      const body = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!response.ok || !body?.ok) {
+        throw new Error(body?.error ?? `Uploading ${file.name} didn't work.`);
       }
-      return done;
-    },
-    [target, finish],
-  );
+      done.push(meta);
+    }
+    return done;
+  }, []);
   const remove = useCallback(
     async (family: string) => {
       try {

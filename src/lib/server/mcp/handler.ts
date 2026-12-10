@@ -1,7 +1,7 @@
 import { createMcpHandler, Server } from "@modelcontextprotocol/server";
-import { sha256Hex } from "../../../../convex/lib/crypto";
-import { type Identity, KeyRefused } from "./convex";
+import { sha256Hex } from "../crypto";
 import { GUIDES, SERVER_INSTRUCTIONS } from "./guides";
+import { type Identity, KeyRefused } from "./identity";
 import { bearerChallenge } from "./oauth";
 import { errorResult, ToolError, type ToolResult } from "./results";
 import { readOnly, TOOL_DEFINITIONS, TOOL_TIMEOUT_MS, type ToolDefinition } from "./tool-definitions";
@@ -145,7 +145,7 @@ export async function handleMcp(request: Request, backend: McpBackend, site: str
   if (!key)
     return unauthorized(
       site,
-      "Straye needs you to sign in: connect with OAuth, or send Authorization: Bearer <access key> made on the Agents page.",
+      "Nollie needs you to sign in: connect with OAuth, or send Authorization: Bearer <access key> made on the Agents page.",
       false,
     );
   const hash = await sha256Hex(key);

@@ -14,11 +14,11 @@ import {
   socialImage,
 } from "./browser";
 import { pinnedNodeIds, shapeCommentResult } from "./comments";
-import type { FileRef, Identity } from "./convex";
 import { RIVE_TYPE, readRiveContents, resolveRive } from "./embed-place";
 import { fontFamilyInfo } from "./fonts";
 import { GUIDES, IMAGE_GENERATION_OFF } from "./guides";
 import { searchIconsTool } from "./icon-tools";
+import type { FileRef, Identity } from "./identity";
 import { joinRenderHtml } from "./render-html";
 import { type Content, data, errorResult, fileHeader, ToolError, type ToolResult, text } from "./results";
 import type { RenderFont } from "./room-rpc";
@@ -359,7 +359,7 @@ async function runJob(context: Context, file: FileRef, job: RenderJob, located: 
     } else if (item.format === "avif") {
       errors.push({
         nodeId: item.nodeId,
-        error: "AVIF export isn't available in Straye yet. Try png, jpg or webp.",
+        error: "AVIF export isn't available in Nollie yet. Try png, jpg or webp.",
       });
     } else if (item.format === "mp4" || item.format === "webm" || item.format === "gif") {
       try {
@@ -616,7 +616,7 @@ export async function callTool(context: Context, name: string, args: Record<stri
     const file = await fileFor(context, ref.fileId);
     const pageId = typeof args.pageId === "string" && args.pageId.trim() ? args.pageId.trim() : ref.pageId;
     const outcome = await roomCall(context, file, "open_file", pageId ? { pageId } : {});
-    return outcome.result ?? errorResult("Straye couldn't open that file.");
+    return outcome.result ?? errorResult("Nollie couldn't open that file.");
   }
 
   // Everything else acts on one file: the one named, or the one the key's owner is looking at.

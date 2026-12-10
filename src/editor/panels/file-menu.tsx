@@ -9,10 +9,9 @@ import {
   SubmenuTrigger,
 } from "@straye/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { useMutation } from "convex/react";
 import type { ReactNode } from "react";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api, type Id } from "~/lib/api";
+import { useMutation } from "~/lib/live";
 import { toggleInterface, toggleLeftPanel } from "../actions";
 import { readClipboard } from "../clipboard";
 import { useCollab, useCollabView } from "../collab";

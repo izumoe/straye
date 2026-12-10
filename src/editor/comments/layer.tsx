@@ -1,22 +1,31 @@
 import { Avatar, cn } from "@straye/ui";
-import { useMutation } from "convex/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useQuery } from "~/lib/live";
+import { api, type Id } from "~/lib/api";
+import { useMutation, useQuery } from "~/lib/live";
 import { portraitFor } from "~/lib/people";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
-import type { threadView } from "../../../convex/comments";
 import { type Collab, type CommentDraft, useCollab, useCollabView } from "../collab";
 import { SparkIcon } from "../panels/people";
 import { usePresence } from "../presence";
 import { type EditorStore, useEditor, useView } from "../store";
 import { ResolvedIcon } from "./icons";
 
-// Comment pins on the canvas (03 Editor, 82J-0): a speech bubble with its author's face, its point at the spot the
-// comment is about. Pins ride on the node they were placed on, so they move with it. With the comment tool (C),
-// clicking the canvas starts a comment there.
-
-export type Thread = typeof threadView.type;
+type PersonRef = { userId: string; name: string; email: string | null; kind: "person" | "agent"; guest: boolean };
+export type Thread = {
+  _id: string;
+  pageId: string;
+  nodeId: string | null;
+  offset: { x: number; y: number };
+  x: number;
+  y: number;
+  createdAt: number;
+  author: PersonRef;
+  body: string;
+  replyCount: number;
+  lastActivityAt: number;
+  resolved: boolean;
+  unread: boolean;
+  participants: string[];
+};
 
 const NO_THREADS: Thread[] = [];
 

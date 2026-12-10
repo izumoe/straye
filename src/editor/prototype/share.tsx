@@ -1,9 +1,8 @@
 import { useToast } from "@straye/ui";
-import { useAction } from "convex/react";
 import { useCallback } from "react";
+import { api, type Id } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { useAction } from "~/lib/live";
 import { useCollab } from "../collab";
 import { useEditor } from "../store";
 import { PlayIcon } from "./icons";

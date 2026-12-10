@@ -1,9 +1,8 @@
 import { Button, cn, Modal, Select, useToast } from "@straye/ui";
-import { useAction } from "convex/react";
 import { type ClipboardEvent, type FormEvent, type KeyboardEvent, useState } from "react";
+import { api, type Id } from "~/lib/api";
 import { errorMessage } from "~/lib/format";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { useAction } from "~/lib/live";
 
 export type Role = "admin" | "editor" | "viewer" | "guest";
 /** The roles someone is invited or changed to here. Guests are made by sharing a project or file with them. */
@@ -91,34 +90,14 @@ export function InviteDialog({
     setBusy(true);
     setError(null);
     try {
-      const outcomes = await invite({ emails: all, role, ...(teamId ? { teamId } : {}) });
-      const members = outcomes.filter((o) => o.result === "already_member").map((o) => o.email);
-      const unsent = outcomes.filter((o) => o.result === "not_sent" && o.link);
-      const links = unsent.map((o) => o.link);
-      const failed = unsent.filter((o) => o.why === "failed").map((o) => o.email);
-      const sent = outcomes.filter((o) => o.result === "sent").length;
+      const links: string[] = [];
+      for (const email of all) {
+        const made = await invite({ email, role, ...(teamId ? { teamId } : {}) });
+        if (made.link) links.push(made.link);
+      }
       if (links.length > 0) {
         await navigator.clipboard.writeText(links.join("\n")).catch(() => {});
-        if (failed.length > 0) {
-          notify(
-            links.length === 1
-              ? `Couldn't email ${failed.join(", ")}, the invite link was copied instead`
-              : `Couldn't email ${failed.join(", ")}, the ${links.length} invite links were copied instead`,
-            { tone: "error" },
-          );
-        } else {
-          notify(
-            links.length === 1
-              ? "Email isn't set up here, so the invite link was copied."
-              : `Email isn't set up here, so ${links.length} invite links were copied.`,
-          );
-        }
-      } else if (sent > 0) {
-        notify(sent === 1 ? "Invite sent" : `${sent} invites sent`);
-      }
-      if (members.length > 0 && sent + links.length === 0) {
-        setError(`${members.join(", ")} ${members.length === 1 ? "is" : "are"} already on the team.`);
-        return;
+        notify(links.length === 1 ? "Invite link copied." : `${links.length} invite links copied.`);
       }
       reset();
       onOpenChange(false);

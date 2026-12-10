@@ -1,12 +1,10 @@
 import { Avatar, cn, focusRing, Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger, ThemeSwitch } from "@straye/ui";
 import { Link } from "@tanstack/react-router";
-import { useMutation } from "convex/react";
 import { useEffect } from "react";
+import { api, type FileView } from "~/lib/api";
 import { edited, expiresIn } from "~/lib/format";
-import { useQuery } from "~/lib/live";
+import { useMutation, useQuery } from "~/lib/live";
 import { portraitFor } from "~/lib/people";
-import { api } from "../../convex/_generated/api";
-import type { FileView } from "../../convex/files";
 import { EmptyState, Skeleton } from "./empty-state";
 import { FileGrid, FileThumb } from "./files/file-views";
 import { ProjectIcon } from "./files/project-icon";

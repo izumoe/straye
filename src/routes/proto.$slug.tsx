@@ -1,16 +1,12 @@
 import { CanvasDoc, startingFrame } from "@straye/doc";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useAction } from "convex/react";
-import { ConvexQueryCacheProvider } from "convex-helpers/react/cache";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type * as Y from "yjs";
 import { Collab, CollabContext } from "~/editor/collab";
 import { Player } from "~/editor/prototype/player/player";
 import { type Room, useRoom } from "~/editor/room";
-import { useConvexAuth } from "~/lib/convex-auth";
-import { useQuery } from "~/lib/live";
-import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
+import { api, type Id } from "~/lib/api";
+import { useAction, useQuery } from "~/lib/live";
 
 // A shared prototype: the file's share link (the same slug as /f/<slug>) opening straight into present mode.
 // Signed out, it plays read only when the file is shared with anyone who has the link; team members play it on
@@ -21,38 +17,32 @@ import type { Id } from "../../convex/_generated/dataModel";
 type Search = { page?: string; frame?: string };
 
 export const Route = createFileRoute("/proto/$slug")({
-  head: () => ({ meta: [{ title: "Prototype | Straye" }] }),
+  head: () => ({ meta: [{ title: "Prototype | Nollie" }] }),
   validateSearch: (search: Record<string, unknown>): Search => ({
     ...(typeof search.page === "string" ? { page: search.page } : {}),
     ...(typeof search.frame === "string" ? { frame: search.frame } : {}),
   }),
-  component: () => (
-    <ConvexQueryCacheProvider>
-      <SharedPrototype />
-    </ConvexQueryCacheProvider>
-  ),
+  component: () => <SharedPrototype />,
 });
 
 function SharedPrototype() {
   const { slug } = Route.useParams();
   const navigate = useNavigate();
-  const auth = useConvexAuth();
+  const me = useQuery(api.auth.me, {});
+  const authLoading = me === undefined;
+  const isAuthenticated = Boolean(me);
   const search = Route.useSearch();
-  const found = useQuery(api.sharing.resolve, auth.isLoading ? "skip" : { slug });
+  const found = useQuery(api.sharing.resolve, authLoading ? "skip" : { slug });
 
-  // Back here after signing in, at the page and frame the link asked for. Built from this route's own search, which
-  // keeps reading the link while the router moves to sign-in.
   const query = new URLSearchParams(search).toString();
   const href = `/proto/${slug}${query ? `?${query}` : ""}`;
   useEffect(() => {
-    if (found?.kind !== "private" || auth.isLoading || auth.isAuthenticated) return;
-    // Just after signing in, the socket is still signed out for a moment and the link reads as private: give it the
-    // time <SignedIn> gives a session to settle before sending the person back to sign-in.
+    if (found?.kind !== "private" || authLoading || isAuthenticated) return;
     const settle = setTimeout(() => void navigate({ to: "/sign-in", search: { redirect: href }, replace: true }), 1500);
     return () => clearTimeout(settle);
-  }, [found, auth.isLoading, auth.isAuthenticated, navigate, href]);
+  }, [found, authLoading, isAuthenticated, navigate, href]);
 
-  if (!found || (found.kind === "private" && !auth.isAuthenticated)) return <Message title="Opening prototype…" />;
+  if (!found || (found.kind === "private" && !isAuthenticated)) return <Message title="Opening prototype…" />;
   if (found.kind === "missing")
     return (
       <Message title="This link doesn't open anything" body="The file was deleted or archived, or the link is wrong." />
@@ -103,7 +93,7 @@ function Playing({
 
   // Until a page plays (the player then shows its page SEO, player.tsx), the tab names the file.
   useEffect(() => {
-    if (name && !start) document.title = `${name} prototype | Straye`;
+    if (name && !start) document.title = `${name} prototype | Nollie`;
   }, [name, start]);
 
   // Where to start, once the doc is here: the asked for page and frame, else the first page with a flow.
@@ -165,7 +155,7 @@ function Message({ title, body }: { title: string; body?: string }) {
       {body && <p className="max-w-xs text-sm leading-[1.45] text-[#A1A1A8]">{body}</p>}
       {body && (
         <Link to="/" className="text-sm font-semibold hover:underline">
-          Go to Straye
+          Go to Nollie
         </Link>
       )}
     </div>

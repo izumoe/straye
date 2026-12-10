@@ -1,11 +1,9 @@
 import { Avatar, Button, cn, Select, TextButton, useToast } from "@straye/ui";
-import { useAction, useMutation } from "convex/react";
 import { type ClipboardEvent, type KeyboardEvent, useState } from "react";
+import { api, type Id } from "~/lib/api";
 import { errorMessage, expiresIn } from "~/lib/format";
-import { useQuery } from "~/lib/live";
+import { useAction, useMutation, useQuery } from "~/lib/live";
 import { portraitFor } from "~/lib/people";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 import { Tag } from "../tag";
 
 // Sharing a project or a file with guests: people outside the workspace who get an account that sees only what
@@ -91,20 +89,14 @@ export function GuestSharing({
         ...target,
         ...(duration === "never" ? {} : { expiresInDays: Number(duration) }),
       });
-      const members = outcomes.filter((o) => o.result === "already_member").map((o) => o.email);
-      const unsent = outcomes.filter((o) => o.result === "not_sent" && o.link);
-      const failed = unsent.filter((o) => o.why === "failed").map((o) => o.email);
-      const shared = outcomes.filter((o) => o.result === "sent").length;
-      if (unsent.length > 0) {
-        await navigator.clipboard.writeText(unsent.map((o) => o.link).join("\n")).catch(() => {});
-        notify(
-          failed.length > 0
-            ? `Couldn't email ${failed.join(", ")}, the invite link was copied instead`
-            : "Email isn't set up here, so the invite link was copied.",
-          failed.length > 0 ? { tone: "error" } : undefined,
-        );
+      const members = outcomes.filter((o) => o.kind === "already_member").map((o) => o.email);
+      const invitedLinks = outcomes.filter((o) => o.kind === "invited" && o.link);
+      const shared = outcomes.filter((o) => o.kind === "shared").length;
+      if (invitedLinks.length > 0) {
+        await navigator.clipboard.writeText(invitedLinks.map((o) => o.link).join("\n")).catch(() => {});
+        notify(invitedLinks.length === 1 ? "Invite link copied." : `${invitedLinks.length} invite links copied.`);
       } else if (shared > 0) notify(shared === 1 ? "Shared" : `Shared with ${shared} people`);
-      if (members.length > 0 && shared + unsent.length === 0) {
+      if (members.length > 0 && shared + invitedLinks.length === 0) {
         setError(`${members.join(", ")} ${members.length === 1 ? "is" : "are"} already on the team and can see this.`);
         return;
       }

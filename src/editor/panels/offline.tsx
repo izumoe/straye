@@ -1,6 +1,6 @@
 import { useToast } from "@straye/ui";
 import { useEffect, useRef, useState } from "react";
-import type { SyncStatus } from "~/lib/sync/convex-connect";
+import type { SyncStatus } from "~/lib/sync/hocuspocus-connect";
 
 // The offline banner (06 Dialogs and menus, 78G-0), over the top of the canvas while the file's socket is down.
 // Edits keep landing in the doc and IndexedDB meanwhile, and go up in the next sync handshake, so a socket that drops
