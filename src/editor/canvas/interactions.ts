@@ -70,7 +70,14 @@ type Gesture =
       /** Candidates' boxes, measured on first use: nothing moves while a marquee is drawn. */
       boxes: Map<string, Rect | null>;
     }
-  | { kind: "draw"; start: Point; world: Point; tool: "frame" | "rectangle" | "text"; container: string | null }
+  | {
+      kind: "draw";
+      start: Point;
+      world: Point;
+      tool: "frame" | "rectangle" | "text";
+      container: string | null;
+      nodeId?: string;
+    }
   | {
       kind: "resize";
       start: Point;
@@ -343,8 +350,7 @@ export class Interactions {
         return;
       }
       case "draw": {
-        const rect = rectFrom(gesture.world, world, event.shiftKey);
-        store.set({ draft: rect, dropTarget: gesture.container });
+        this.dragDraw(gesture, world, event.shiftKey);
         return;
       }
       case "move-placed":
@@ -406,8 +412,13 @@ export class Interactions {
   }
 
   cancel() {
+    const gesture = this.gesture;
     this.dropMove();
     this.gesture = null;
+    if (gesture?.kind === "draw" && gesture.nodeId && this.store.node(gesture.nodeId)) {
+      this.store.checkpoint();
+      this.store.undo.undo();
+    }
     this.store.set({
       marquee: null,
       guides: [],
@@ -1037,20 +1048,12 @@ export class Interactions {
   }
   // ---- Drawing ----
 
-  private finishDraw(gesture: Extract<Gesture, { kind: "draw" }>, world: Point, square: boolean) {
+  private drawPlacement(
+    gesture: Extract<Gesture, { kind: "draw" }>,
+    rect: Rect,
+    clicked: boolean,
+  ): { spec: NodeSpec; styles: StyleInput; index: number | undefined } {
     const store = this.store;
-    let rect = rectFrom(gesture.world, world, square);
-    const clicked = rect.width < 2 && rect.height < 2;
-    if (clicked && gesture.tool !== "text")
-      rect = { x: gesture.world.x - 50, y: gesture.world.y - 50, width: 100, height: 100 };
-    if (store.view.settings.snapToPixel) {
-      rect = {
-        x: Math.round(rect.x),
-        y: Math.round(rect.y),
-        width: Math.round(rect.width),
-        height: Math.round(rect.height),
-      };
-    }
     const container = gesture.container;
     const spec: NodeSpec =
       gesture.tool === "text"
@@ -1086,10 +1089,62 @@ export class Interactions {
       styles.left = Math.round(rect.x - (origin?.x ?? 0));
       styles.top = Math.round(rect.y - (origin?.y ?? 0));
     }
-    store.checkpoint();
-    const id = store.edit((doc) =>
-      doc.createNode({ ...spec, styles }, { parentId: container, pageId: store.view.pageId, index }),
-    );
+    return { spec, styles, index };
+  }
+
+  private snapDrawRect(rect: Rect): Rect {
+    if (!this.store.view.settings.snapToPixel) return rect;
+    return {
+      x: Math.round(rect.x),
+      y: Math.round(rect.y),
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+    };
+  }
+
+  private updateDrawnNode(id: string, gesture: Extract<Gesture, { kind: "draw" }>, styles: StyleInput) {
+    const patch: StyleInput = {
+      ...(gesture.tool === "text" ? { width: styles.width } : { width: styles.width, height: styles.height }),
+      ...(styles.left !== undefined ? { left: styles.left, top: styles.top } : {}),
+    };
+    this.store.edit((doc) => doc.updateStyles(id, patch));
+  }
+
+  private dragDraw(gesture: Extract<Gesture, { kind: "draw" }>, world: Point, square: boolean) {
+    const store = this.store;
+    const raw = rectFrom(gesture.world, world, square);
+    store.set({ draft: raw, dropTarget: gesture.container });
+    if (raw.width < 2 && raw.height < 2) return;
+    const rect = this.snapDrawRect(raw);
+    const { spec, styles, index } = this.drawPlacement(gesture, rect, false);
+    if (!gesture.nodeId) {
+      store.checkpoint();
+      const id = store.edit((doc) =>
+        doc.createNode({ ...spec, styles }, { parentId: gesture.container, pageId: store.view.pageId, index }),
+      );
+      if (id) gesture.nodeId = id;
+    } else if (store.node(gesture.nodeId)) {
+      this.updateDrawnNode(gesture.nodeId, gesture, styles);
+    }
+  }
+
+  private finishDraw(gesture: Extract<Gesture, { kind: "draw" }>, world: Point, square: boolean) {
+    const store = this.store;
+    let rect = rectFrom(gesture.world, world, square);
+    const clicked = rect.width < 2 && rect.height < 2 && !gesture.nodeId;
+    if (clicked && gesture.tool !== "text")
+      rect = { x: gesture.world.x - 50, y: gesture.world.y - 50, width: 100, height: 100 };
+    rect = this.snapDrawRect(rect);
+    const { spec, styles, index } = this.drawPlacement(gesture, rect, clicked);
+    let id = gesture.nodeId && store.node(gesture.nodeId) ? gesture.nodeId : undefined;
+    if (id) {
+      this.updateDrawnNode(id, gesture, styles);
+    } else {
+      store.checkpoint();
+      id = store.edit((doc) =>
+        doc.createNode({ ...spec, styles }, { parentId: gesture.container, pageId: store.view.pageId, index }),
+      );
+    }
     if (!id) return;
     store.set({ tool: "move" });
     store.select([id]);

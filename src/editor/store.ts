@@ -207,8 +207,9 @@ export type PenDraft = {
   container: string | null;
   anchors: Anchor[];
   hover: { x: number; y: number } | null;
+  nodeId?: string | null;
   continues?: { id: string; path: number; sub: number; fromStart: boolean; count: number };
-  appendTo?: { id: string; path: number };
+  appendTo?: { id: string; path: number; sub?: number; baseCount?: number };
   attachTo?: { id: string; path: number; sub: number; anchor: number; isOpenEnd: boolean; fromStart: boolean };
   snapTarget?: string | null;
 };

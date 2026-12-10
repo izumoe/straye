@@ -2,6 +2,7 @@
 import { paths as P, px, svgPaths, svgViewBox, type VectorNetwork } from "@straye/doc";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
+import { isMac } from "~/lib/platform";
 import { Interactions } from "../canvas/interactions";
 import { EditorStore } from "../store";
 import { PathTools } from "./path-tools";
@@ -299,5 +300,122 @@ describe("PathTools", () => {
     expect(merged?.vertices.some((v) => v.id === "v3")).toBe(false);
     expect(merged?.vertices).toHaveLength(3);
     expect(merged?.segments.find((s) => s.id === "s3")?.end).toBe("v2");
+  });
+
+  it("streams pen points and handles live to synced peers before finishing", () => {
+    const { store } = setupStore();
+    const peerDoc = new Y.Doc();
+    Y.applyUpdate(peerDoc, Y.encodeStateAsUpdate(store.ydoc));
+    store.ydoc.on("update", (update) => Y.applyUpdate(peerDoc, update));
+    const peerStore = new EditorStore(peerDoc, { readOnly: true });
+
+    const tools = new PathTools(store);
+    store.set({ tool: "pen" });
+
+    tools.down(pointer(10, 10));
+    tools.up(pointer(10, 10));
+    expect([...peerStore.allNodes()].filter((n) => n.type === "svg")).toHaveLength(0);
+
+    tools.down(pointer(80, 10));
+    tools.up(pointer(80, 10));
+    const peerAfterTwo = [...peerStore.allNodes()].filter((n) => n.type === "svg");
+    expect(peerAfterTwo).toHaveLength(1);
+    const id = peerAfterTwo[0]?.id as string;
+    const anchorsTwo = P.parsePath(svgPaths(peerStore.node(id)?.svg ?? "")[0]?.d ?? "")[0]?.anchors ?? [];
+    expect(anchorsTwo).toHaveLength(2);
+
+    tools.down(pointer(80, 90));
+    tools.move(pointer(110, 90));
+    const anchorsThree = P.parsePath(svgPaths(peerStore.node(id)?.svg ?? "")[0]?.d ?? "")[0]?.anchors ?? [];
+    expect(anchorsThree).toHaveLength(3);
+    expect(anchorsThree[2]?.in).not.toBeUndefined();
+    tools.up(pointer(110, 90));
+
+    tools.finishPen(false);
+    expect([...peerStore.allNodes()].filter((n) => n.type === "svg")).toHaveLength(1);
+  });
+
+  it("undoes and redoes individual pen points via Cmd/Ctrl+Z and Backspace", () => {
+    const { store, pageId } = setupStore();
+    const rectId = store.doc.createNode(
+      { type: "rectangle", name: "Rect", styles: { left: 0, top: 0, width: 20, height: 20 } },
+      { parentId: null, pageId },
+    );
+    store.checkpoint();
+
+    const mod = isMac() ? { metaKey: true } : { ctrlKey: true };
+    const tools = new PathTools(store);
+    store.set({ tool: "pen" });
+
+    tools.down(pointer(10, 10));
+    tools.up(pointer(10, 10));
+    tools.down(pointer(60, 10));
+    tools.up(pointer(60, 10));
+    tools.down(pointer(60, 60));
+    tools.up(pointer(60, 60));
+
+    const svgId = store.view.pen?.nodeId as string;
+    expect(svgId).toBeTruthy();
+    expect(P.parsePath(svgPaths(store.node(svgId)?.svg ?? "")[0]?.d ?? "")[0]?.anchors).toHaveLength(3);
+
+    // Undo point 3 while staying in the active pen draft.
+    expect(tools.key(new KeyboardEvent("keydown", { key: "z", ...mod }))).toBe(true);
+    expect(store.view.pen?.anchors).toHaveLength(2);
+    expect(P.parsePath(svgPaths(store.node(svgId)?.svg ?? "")[0]?.d ?? "")[0]?.anchors).toHaveLength(2);
+
+    // Redo point 3.
+    expect(tools.key(new KeyboardEvent("keydown", { key: "z", shiftKey: true, ...mod }))).toBe(true);
+    expect(store.view.pen?.anchors).toHaveLength(3);
+    expect(P.parsePath(svgPaths(store.node(svgId)?.svg ?? "")[0]?.d ?? "")[0]?.anchors).toHaveLength(3);
+
+    // Backspace drops point 3, then dropping below 2 points deletes the live SVG node.
+    expect(tools.key(new KeyboardEvent("keydown", { key: "Backspace" }))).toBe(true);
+    expect(store.view.pen?.anchors).toHaveLength(2);
+    expect(P.parsePath(svgPaths(store.node(svgId)?.svg ?? "")[0]?.d ?? "")[0]?.anchors).toHaveLength(2);
+
+    expect(tools.key(new KeyboardEvent("keydown", { key: "Backspace" }))).toBe(true);
+    expect(store.view.pen?.anchors).toHaveLength(1);
+    expect(store.node(svgId)).toBeUndefined();
+
+    // Undo on a 1-point draft clears the draft without undoing the earlier rectangle.
+    expect(tools.key(new KeyboardEvent("keydown", { key: "z", ...mod }))).toBe(true);
+    expect(store.view.pen).toBeNull();
+    expect(store.node(rectId)).toBeDefined();
+  });
+
+  it("supports live undo when continuing an open path and cleans up temporary node on attach", () => {
+    const { store, pageId } = setupStore();
+    const targetId = insertSvg(store, pageId, "M 100 50 L 160 50", { left: 0, top: 0, width: 200, height: 100 });
+    const mod = isMac() ? { metaKey: true } : { ctrlKey: true };
+    const tools = new PathTools(store);
+    store.set({ tool: "pen" });
+
+    // Continue from open end (160, 50) to (180, 90).
+    tools.down(pointer(160, 50));
+    tools.up(pointer(160, 50));
+    tools.down(pointer(180, 90));
+    tools.up(pointer(180, 90));
+    expect(P.parsePath(svgPaths(store.node(targetId)?.svg ?? "")[0]?.d ?? "")[0]?.anchors).toHaveLength(3);
+
+    // Undo reverts only the new point, keeping the original 2-point open path intact.
+    expect(tools.key(new KeyboardEvent("keydown", { key: "z", ...mod }))).toBe(true);
+    expect(store.view.pen?.anchors).toHaveLength(2);
+    expect(P.parsePath(svgPaths(store.node(targetId)?.svg ?? "")[0]?.d ?? "")[0]?.anchors).toHaveLength(2);
+
+    // Finish continuing, then start a new 2-point live draft and attach its 3rd point to targetId's anchor.
+    tools.key(new KeyboardEvent("keydown", { key: "Escape" }));
+    store.set({ tool: "pen", pathEdit: null });
+    tools.down(pointer(10, 10));
+    tools.up(pointer(10, 10));
+    tools.down(pointer(40, 10));
+    tools.up(pointer(40, 10));
+    const tempId = store.view.pen?.nodeId as string;
+    expect(store.node(tempId)).toBeDefined();
+
+    tools.down(pointer(100, 50));
+    tools.up(pointer(100, 50));
+    expect(store.node(tempId)).toBeUndefined();
+    expect([...store.allNodes()].filter((n) => n.type === "svg")).toHaveLength(1);
+    expect(P.parsePath(svgPaths(store.node(targetId)?.svg ?? "")[0]?.d ?? "")[0]?.anchors).toHaveLength(4);
   });
 });

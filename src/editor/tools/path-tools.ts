@@ -18,17 +18,22 @@ import {
 } from "@straye/doc";
 import { hasMod } from "~/lib/platform";
 import { frameAt } from "../canvas/layout";
-import type { EditorStore, PathEditMode, PointRef } from "../store";
+import type { EditorStore, PathEditMode, PenDraft, PointRef } from "../store";
 import {
   canJoinSelected,
   canSplitSvg,
   enterPathEdit,
   finishPenDraft,
+  hasLivePenEdits,
   joinSelectedPoints,
+  readLivePenDraft,
+  removeAppendedSubPath,
   reverseEditedPath,
   setPathEditMode,
   smoothSelectedPoints,
   splitSvgSelection,
+  syncPenDraft,
+  writeContinuesPenPath,
 } from "./path-commands";
 import {
   applyMatrix,
@@ -220,6 +225,7 @@ export class PathTools {
     if (gesture.kind === "pen") {
       if (gesture.closing) this.finishPen(true);
       else if (gesture.attaching) this.finishPen(false);
+      else store.checkpoint();
       return true;
     }
     const edit = store.view.pathEdit;
@@ -343,12 +349,31 @@ export class PathTools {
     const view = store.view;
     if (view.commandPalette) return false;
     if (view.pen) {
+      const mod = hasMod(event);
+      const lower = event.key.toLowerCase();
+      if (mod && lower === "z" && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        if (!hasLivePenEdits(store, view.pen)) {
+          this.gesture = null;
+          store.set({ pen: null });
+          return true;
+        }
+        store.undo.undo();
+        store.set({ pen: readLivePenDraft(store, view.pen) });
+        return true;
+      }
+      if (mod && ((lower === "z" && event.shiftKey) || lower === "y") && !event.altKey) {
+        event.preventDefault();
+        store.undo.redo();
+        store.set({ pen: readLivePenDraft(store, view.pen) });
+        return true;
+      }
       if (event.key === "Enter" || event.key === "Escape") {
         event.preventDefault();
         this.finishPen(false);
         return true;
       }
-      if (!hasMod(event) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "v") {
+      if (!mod && !event.altKey && !event.shiftKey && lower === "v") {
         event.preventDefault();
         this.gesture = null;
         finishPenDraft(store, false, { editAfter: false });
@@ -360,7 +385,27 @@ export class PathTools {
         const keep = view.pen.continues?.count ?? 0;
         if (view.pen.anchors.length <= keep) return true;
         const anchors = view.pen.anchors.slice(0, -1);
-        store.set({ pen: anchors.length ? { ...view.pen, anchors } : null });
+        if (!anchors.length) {
+          store.set({ pen: null });
+          return true;
+        }
+        store.checkpoint();
+        let nextPen: PenDraft = { ...view.pen, anchors, hover: null };
+        if (nextPen.continues) {
+          writeContinuesPenPath(store, nextPen, false);
+        } else if (nextPen.appendTo) {
+          nextPen = anchors.length < 2 ? removeAppendedSubPath(store, nextPen) : syncPenDraft(store, nextPen, false);
+        } else if (anchors.length < 2) {
+          if (nextPen.nodeId && store.node(nextPen.nodeId)) {
+            const removeId = nextPen.nodeId;
+            store.edit((doc) => doc.deleteNodes([removeId]));
+          }
+          nextPen = { ...nextPen, nodeId: null };
+        } else {
+          nextPen = syncPenDraft(store, nextPen, false);
+        }
+        store.checkpoint();
+        store.set({ pen: nextPen });
         return true;
       }
       return false;
@@ -518,6 +563,8 @@ export class PathTools {
       const screen = clientToScreen(store, client);
       const firstScreen = worldToScreen(store, draft.anchors[0] as Anchor);
       if (Math.hypot(screen.x - firstScreen.x, screen.y - firstScreen.y) < CLOSE_HIT) {
+        store.checkpoint();
+        store.set({ pen: syncPenDraft(store, draft, true) });
         this.gesture = { kind: "pen", start: client, anchor: 0, closing: true, moved: false };
         return;
       }
@@ -591,7 +638,9 @@ export class PathTools {
       return;
     }
     const anchors = [...draft.anchors, { x: point.x, y: point.y }];
-    store.set({ pen: { ...draft, anchors, hover: null, snapTarget: null } });
+    store.checkpoint();
+    const synced = syncPenDraft(store, { ...draft, anchors, hover: null, snapTarget: null }, false);
+    store.set({ pen: synced });
     this.gesture = { kind: "pen", start: client, anchor: anchors.length - 1, closing: false, moved: false };
   }
 
@@ -648,7 +697,8 @@ export class PathTools {
       anchor.in = { x: world.x, y: world.y };
       delete anchor.out;
     }
-    store.set({ pen: { ...draft, anchors, hover: null } });
+    const nextDraft = { ...draft, anchors, hover: null };
+    store.set({ pen: gesture.attaching ? nextDraft : syncPenDraft(store, nextDraft, gesture.closing) });
   }
 
   /** Ends the pen: a path of two or more points becomes an SVG node; a single point is dropped. */
