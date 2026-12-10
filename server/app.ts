@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Hocuspocus } from "@hocuspocus/server";
 import { Hono } from "hono";
+import { handleOAuthDiscovery } from "../src/lib/server/mcp/oauth.ts";
 import type { OidcConfig } from "./auth/oidc.ts";
 import { createAuthRoutes } from "./auth/routes.ts";
 import type { BlobStore } from "./blobs/types.ts";
@@ -83,6 +84,15 @@ export function createApp(deps: {
       siteUrl,
     }),
   );
+
+  const oauthDiscovery = (c: { req: { raw: Request } }) =>
+    handleOAuthDiscovery(c.req.raw, {
+      site: siteUrl,
+      app: siteUrl,
+      authorizationServer: async () => new Response(null, { status: 404 }),
+    });
+  app.all("/.well-known/oauth-protected-resource", oauthDiscovery);
+  app.all("/.well-known/oauth-protected-resource/mcp", oauthDiscovery);
 
   if (deps.config?.staticDir) {
     app.route("/", createStaticRoutes(deps.config.staticDir));

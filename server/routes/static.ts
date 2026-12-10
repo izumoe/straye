@@ -30,7 +30,7 @@ const MIME_TYPES: Record<string, string> = {
   ".splinecode": "application/x-splinecode",
 };
 
-const NON_SPA_PREFIXES = ["/api/", "/docs/", "/mcp", "/ws", "/sync", "/health"];
+const NON_SPA_PREFIXES = ["/api/", "/docs/", "/mcp", "/ws", "/sync", "/health", "/.well-known/"];
 const ASSET_EXT_RE =
   /\.(?:js|mjs|cjs|css|map|svg|png|jpe?g|webp|gif|avif|ico|wasm|woff2?|ttf|otf|json|txt|xml|webmanifest|riv|splinecode|mp4|webm|pdf|zip)$/i;
 

@@ -432,6 +432,15 @@ describe("Phase 2b modules, uploads, versions, and MCP", () => {
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize" }),
     });
     expect(unauth.status).toBe(401);
+    expect(unauth.headers.get("www-authenticate")).toContain("/.well-known/oauth-protected-resource/mcp");
+
+    const prMeta = await fetch(`${server.url}/.well-known/oauth-protected-resource/mcp`);
+    expect(prMeta.status).toBe(200);
+    expect(prMeta.headers.get("content-type")).toContain("application/json");
+    expect(await prMeta.json()).toMatchObject({
+      resource: expect.stringMatching(/\/mcp$/),
+      resource_name: "Nollie",
+    });
 
     const initRes = await mcpPost({
       jsonrpc: "2.0",
