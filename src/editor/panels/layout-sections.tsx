@@ -6,9 +6,10 @@ import { tokenName } from "../color";
 import { followFrame, snapshotChildren } from "../constraints";
 import { AngleIcon, CornersIcon, EyeIcon, EyeOffIcon, GapIcon, MinusIcon, OpacityIcon, PaddingIcon } from "../icons";
 import { useView } from "../store";
-import { EmptySection, IconAction, NumberField, Row, Section, Seg, SelectField, TextField, Toggle } from "./controls";
+import { IconAction, NumberField, Row, Section, Seg, SelectField, TextField, Toggle } from "./controls";
+import { isBoxy } from "./paint-sections";
 import { TokenNumberField } from "./token-field";
-import { allPreserve, PRESERVE_REASON } from "./transform-section";
+import { allPreserve, Conflicted, PRESERVE_REASON } from "./transform-section";
 import {
   common,
   paddingSides,
@@ -219,7 +220,7 @@ function SizeField({
   options: { value: SizeMode; label: string }[];
 }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center rounded-[8px] bg-tray dark:bg-[#222226]">
+    <div className="flex min-w-0 flex-1 items-center rounded-[8px] bg-field">
       <NumberField
         label={axis}
         value={size.value}
@@ -253,13 +254,31 @@ export function FlexSection() {
   const flex = nodes.every((node) => node.styles.display === "flex");
   // A grid has its own section (grid-sections.tsx); a frame with neither offers both.
   if (nodes.some((node) => node.styles.display === "grid")) return null;
-  if (!flex)
+  if (!flex) {
     return (
-      <>
-        <EmptySection label="Flex" onAdd={() => setFlex(store, true)} disabled={readOnly} />
-        <EmptySection label="Grid" onAdd={() => setGrid(store)} disabled={readOnly} />
-      </>
+      <div className="flex h-10 w-full shrink-0 items-center justify-between px-3.5 shadow-[inset_0_-1px_0_var(--color-border)]">
+        <span className="text-[12.5px] leading-4 tracking-[-0.01em] text-text-2">Layout</span>
+        {!readOnly && (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setFlex(store, true)}
+              className="flex h-6 items-center rounded-[6px] bg-field px-2 text-xs font-medium text-text-2 hover:bg-hover hover:text-text"
+            >
+              Flex
+            </button>
+            <button
+              type="button"
+              onClick={() => setGrid(store)}
+              className="flex h-6 items-center rounded-[6px] bg-field px-2 text-xs font-medium text-text-2 hover:bg-hover hover:text-text"
+            >
+              Grid
+            </button>
+          </div>
+        )}
+      </div>
     );
+  }
 
   const direction = common(nodes, (node) =>
     (node.styles.flexDirection ?? "row").startsWith("column") ? "column" : "row",
@@ -371,7 +390,7 @@ export function FlexSection() {
           </div>
         </div>
         <div
-          className="grid size-[88px] shrink-0 grid-cols-3 grid-rows-3 place-items-center rounded-[10px] bg-tray p-2.5 dark:bg-[#222226]"
+          className="grid size-[88px] shrink-0 grid-cols-3 grid-rows-3 place-items-center rounded-[10px] bg-field p-2.5"
           role="group"
           aria-label="Alignment"
         >
@@ -490,96 +509,6 @@ export function cornerRadii(styles: Record<string, string>): (number | null)[] {
   });
 }
 
-export function RadiusSection() {
-  const { nodes, readOnly, set } = useSelection();
-  const [open, setOpen] = useState(false);
-  if (
-    !nodes.length ||
-    !nodes.every((node) => node.type === "frame" || node.type === "rectangle" || node.type === "svg")
-  )
-    return null;
-  const raw = common(nodes, (node) => node.styles.borderRadius ?? "0");
-  const corners = CORNERS.map((_, i) => common(nodes, (node) => cornerRadii(node.styles)[i] ?? null));
-  const uneven = corners.some((corner) => corner !== corners[0]);
-  const individual = open || uneven;
-  const single = raw !== null && !uneven ? px(raw) : null;
-  const clearCorners = {
-    borderTopLeftRadius: null,
-    borderTopRightRadius: null,
-    borderBottomRightRadius: null,
-    borderBottomLeftRadius: null,
-  };
-  const setCorner = (index: number, value: number) => {
-    const next = corners.map((corner) => corner ?? 0);
-    next[index] = value;
-    set({ ...clearCorners, borderRadius: next.every((n) => n === 0) ? null : next.map((n) => `${n}px`).join(" ") });
-  };
-  return (
-    <Section
-      title="Radius"
-      action={
-        <IconAction
-          label={individual ? "Same radius on every corner" : "Individual corners"}
-          active={individual}
-          disabled={readOnly}
-          onClick={() => {
-            // Folding back to one radius keeps the first corner's.
-            if (individual && uneven) set({ ...clearCorners, borderRadius: corners[0] ? `${corners[0]}px` : null });
-            setOpen(!individual);
-          }}
-        >
-          <CornersIcon />
-        </IconAction>
-      }
-    >
-      {individual ? (
-        <div className="grid grid-cols-2 gap-1.5">
-          {CORNERS.map((corner, i) => (
-            <NumberField
-              key={corner.prop}
-              title={corner.label}
-              label={
-                <span
-                  className="block size-2 rounded-tl-[3px] border-t-[1.5px] border-l-[1.5px] border-current"
-                  style={{ transform: `rotate(${corner.turn}deg)` }}
-                />
-              }
-              value={corners[i]}
-              min={0}
-              disabled={readOnly}
-              placeholder="Mixed"
-              onChange={(v) => setCorner(i, v)}
-            />
-          ))}
-        </div>
-      ) : (
-        <Row className="gap-2.5">
-          <input
-            type="range"
-            aria-label="Radius"
-            min={0}
-            max={100}
-            disabled={readOnly || single === null}
-            value={Math.min(100, single ?? 0)}
-            onChange={(event) => set({ ...clearCorners, borderRadius: Number(event.target.value) || null })}
-            className="straye-range min-w-0 flex-1"
-          />
-          <TokenNumberField
-            className="w-[96px] shrink-0"
-            raw={raw}
-            value={single}
-            types={["radius"]}
-            min={0}
-            disabled={readOnly}
-            placeholder="Mixed"
-            onChange={(v) => set({ ...clearCorners, borderRadius: v || null })}
-            onToken={(value) => set({ ...clearCorners, borderRadius: value })}
-          />
-        </Row>
-      )}
-    </Section>
-  );
-}
 const BLEND_MODES = [
   "normal",
   "darken",
@@ -602,50 +531,140 @@ const BLEND_MODES = [
 
 const label = (mode: string) => mode.replace(/-/g, " ").replace(/^./, (char) => char.toUpperCase());
 
-export function BlendingSection() {
+export function parseOpacityPercent(opacityRaw: string | null): number | null {
+  if (opacityRaw === null || tokenName(opacityRaw) !== null) return null;
+  const trimmed = opacityRaw.trim();
+  if (!trimmed) return null;
+  const n = trimmed.endsWith("%") ? Number(trimmed.slice(0, -1)) : Number(trimmed) * 100;
+  return Number.isFinite(n) ? Math.round(n) : null;
+}
+
+export function AppearanceSection({ preserve = false }: { preserve?: boolean }) {
   const { store, nodes, readOnly, set } = useSelection();
+  const [open, setOpen] = useState(false);
   if (!nodes.length) return null;
+
   const opacityRaw = common(nodes, (node) => node.styles.opacity ?? "1");
-  const opacity =
-    opacityRaw === null
-      ? null
-      : Math.round(opacityRaw.endsWith("%") ? Number.parseFloat(opacityRaw) : Number(opacityRaw) * 100);
+  const opacity = parseOpacityPercent(opacityRaw);
   const blend = common(nodes, (node) => node.styles.mixBlendMode ?? "normal");
   const hidden = common(nodes, (node) => node.hidden);
+
+  const hasRadius = nodes.every(isBoxy);
+  const raw = hasRadius ? common(nodes, (node) => node.styles.borderRadius ?? "0") : null;
+  const corners = hasRadius ? CORNERS.map((_, i) => common(nodes, (node) => cornerRadii(node.styles)[i] ?? null)) : [];
+  const uneven = corners.some((corner) => corner !== corners[0]);
+  const individual = open || uneven;
+  const single = raw !== null && !uneven ? px(raw) : null;
+  const clearCorners = {
+    borderTopLeftRadius: null,
+    borderTopRightRadius: null,
+    borderBottomRightRadius: null,
+    borderBottomLeftRadius: null,
+  };
+  const setCorner = (index: number, value: number) => {
+    const next = corners.map((corner) => corner ?? 0);
+    next[index] = value;
+    set({ ...clearCorners, borderRadius: next.every((n) => n === 0) ? null : next.map((n) => `${n}px`).join(" ") });
+  };
+
   return (
     <Section
-      title="Blending"
+      title="Appearance"
       action={
-        <IconAction label={hidden ? "Show" : "Hide"} onClick={() => toggleHidden(store)} disabled={readOnly}>
-          {hidden ? <EyeOffIcon /> : <EyeIcon />}
-        </IconAction>
+        <div className="flex items-center gap-0.5">
+          {hasRadius && (
+            <IconAction
+              label={individual ? "Same radius on every corner" : "Individual corners"}
+              active={individual}
+              disabled={readOnly}
+              onClick={() => {
+                // Folding back to one radius keeps the first corner's.
+                if (individual && uneven) set({ ...clearCorners, borderRadius: corners[0] ? `${corners[0]}px` : null });
+                setOpen(!individual);
+              }}
+            >
+              <CornersIcon />
+            </IconAction>
+          )}
+          <IconAction label={hidden ? "Show" : "Hide"} onClick={() => toggleHidden(store)} disabled={readOnly}>
+            {hidden ? <EyeOffIcon /> : <EyeIcon />}
+          </IconAction>
+        </div>
       }
     >
-      <Row>
-        <TokenNumberField
-          label={<OpacityIcon />}
-          className="w-[108px] shrink-0"
-          raw={opacityRaw}
-          value={opacity}
-          types={["opacity"]}
-          suffix="%"
-          min={0}
-          max={100}
-          disabled={readOnly}
-          placeholder="Mixed"
-          onChange={(v) => set({ opacity: v >= 100 ? null : v / 100 })}
-          onToken={(value) => set({ opacity: value })}
-          toNumber={(css) => (css.endsWith("%") ? Number.parseFloat(css) : Number.parseFloat(css) * 100)}
-        />
-        <SelectField
-          label="Blend mode"
-          className="flex-1"
-          value={blend}
-          disabled={readOnly}
-          options={BLEND_MODES.map((mode) => ({ value: mode, label: label(mode) }))}
-          onChange={(mode) => set({ mixBlendMode: mode === "normal" ? null : mode })}
-        />
-      </Row>
+      <Conflicted on={preserve}>
+        <Row>
+          <TokenNumberField
+            label={<OpacityIcon />}
+            className="w-[108px] shrink-0"
+            raw={opacityRaw}
+            value={opacity}
+            types={["opacity"]}
+            suffix="%"
+            min={0}
+            max={100}
+            disabled={readOnly}
+            placeholder="Mixed"
+            onChange={(v) => set({ opacity: v >= 100 ? null : v / 100 })}
+            onToken={(value) => set({ opacity: value })}
+            toNumber={(css) => (css.endsWith("%") ? Number.parseFloat(css) : Number.parseFloat(css) * 100)}
+          />
+          <SelectField
+            label="Blend mode"
+            className="flex-1"
+            value={blend}
+            disabled={readOnly}
+            options={BLEND_MODES.map((mode) => ({ value: mode, label: label(mode) }))}
+            onChange={(mode) => set({ mixBlendMode: mode === "normal" ? null : mode })}
+          />
+        </Row>
+      </Conflicted>
+      {hasRadius &&
+        (individual ? (
+          <div className="grid grid-cols-2 gap-1.5">
+            {CORNERS.map((corner, i) => (
+              <NumberField
+                key={corner.prop}
+                title={corner.label}
+                label={
+                  <span
+                    className="block size-2 rounded-tl-[3px] border-t-[1.5px] border-l-[1.5px] border-current"
+                    style={{ transform: `rotate(${corner.turn}deg)` }}
+                  />
+                }
+                value={corners[i]}
+                min={0}
+                disabled={readOnly}
+                placeholder="Mixed"
+                onChange={(v) => setCorner(i, v)}
+              />
+            ))}
+          </div>
+        ) : (
+          <Row className="gap-2.5">
+            <input
+              type="range"
+              aria-label="Radius"
+              min={0}
+              max={100}
+              disabled={readOnly || single === null}
+              value={Math.min(100, single ?? 0)}
+              onChange={(event) => set({ ...clearCorners, borderRadius: Number(event.target.value) || null })}
+              className="straye-range min-w-0 flex-1"
+            />
+            <TokenNumberField
+              className="w-[96px] shrink-0"
+              raw={raw}
+              value={single}
+              types={["radius"]}
+              min={0}
+              disabled={readOnly}
+              placeholder="Mixed"
+              onChange={(v) => set({ ...clearCorners, borderRadius: v || null })}
+              onToken={(value) => set({ ...clearCorners, borderRadius: value })}
+            />
+          </Row>
+        ))}
     </Section>
   );
 }

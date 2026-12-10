@@ -8,7 +8,7 @@ import { type EditorStore, intersects, type Rect } from "../store";
 import { lastTextType, newTextStyles } from "../text-memory";
 import { gridCellAt, measureGrid } from "../tools/grid-overlay";
 import { startOrbit } from "../tools/orbit-gizmo";
-import { PathTools } from "../tools/path-tools";
+import { finishPenDraft, PathTools } from "../tools/path-tools";
 import {
   groupQuad,
   normalizeAngle,
@@ -145,7 +145,7 @@ export class Interactions {
     this.paths = new PathTools(store);
     // Leaving the pen (another tool, or Escape) finishes the path being drawn.
     store.subscribe(() => {
-      if (store.view.pen && store.view.tool !== "pen") this.paths.finishPen(false);
+      if (store.view.pen && store.view.tool !== "pen") finishPenDraft(store, false, { editAfter: false });
       if (store.view.penEnd && store.view.tool !== "pen") store.set({ penEnd: null });
     });
   }

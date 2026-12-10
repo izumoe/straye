@@ -18,6 +18,13 @@ import { PeersLayer } from "./peers";
 
 const PIXEL_GRID_FROM = 6;
 
+function dotSpacing(zoom: number): number {
+  let step = 24;
+  while (step * zoom < 14) step *= 2;
+  while (step * zoom > 56 && step > 6) step /= 2;
+  return step * zoom;
+}
+
 export function Canvas({ interactions }: { interactions: Interactions }) {
   const store = useEditor();
   const ref = useRef<HTMLDivElement | null>(null);
@@ -25,6 +32,7 @@ export function Canvas({ interactions }: { interactions: Interactions }) {
   const camera = useView((view) => view.camera);
   const pageId = useView((view) => view.pageId);
   const tool = useView((view) => view.tool);
+  const pathMode = useView((view) => view.pathEdit?.mode ?? null);
   const panning = useView((view) => view.panning);
   const preview = useView((view) => view.preview);
   const playing = useMotionPlaying();
@@ -153,11 +161,14 @@ export function Canvas({ interactions }: { interactions: Interactions }) {
       : tool === "text"
         ? "text"
         : tool === "move"
-          ? "default"
+          ? pathMode === "cut" || pathMode === "paint"
+            ? "crosshair"
+            : "default"
           : tool === "zoom"
             ? "zoom-in"
             : "crosshair";
   const grid = pixelGrid && camera.zoom >= PIXEL_GRID_FROM;
+  const dots = !grid ? dotSpacing(camera.zoom) : 0;
 
   return (
     <div
@@ -184,6 +195,18 @@ export function Canvas({ interactions }: { interactions: Interactions }) {
         openCanvasMenu(store, event, interactions.pick(event.target as Element, false).target);
       }}
     >
+      {dots > 0 && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle, color-mix(in oklch, var(--color-canvas-dot) 90%, transparent) 1px, transparent 1.15px)",
+            backgroundSize: `${dots}px ${dots}px`,
+            backgroundPosition: `${camera.x}px ${camera.y}px`,
+          }}
+        />
+      )}
       <div
         ref={world}
         className="absolute top-0 left-0 isolate"

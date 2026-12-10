@@ -9,6 +9,7 @@ import {
   refreshShell,
   type ShellDoc,
   splitSnapshot,
+  type TextStyleDef,
   type Token,
   type VersionManifest,
 } from "@straye/doc";
@@ -41,6 +42,7 @@ export type ShellParts = {
   pages: Page[];
   tokens: Token[];
   libraries?: LibraryCopy[];
+  textStyles?: TextStyleDef[];
   mains: Record<string, MainEntry>;
 };
 
@@ -80,6 +82,7 @@ export async function restoreVersion(key: string, deps: RestoreDeps): Promise<Re
     pages: split.shell.pages,
     tokens: split.shell.tokens,
     ...(split.shell.libraries ? { libraries: split.shell.libraries } : {}),
+    ...(split.shell.textStyles ? { textStyles: split.shell.textStyles } : {}),
     mains: split.shell.mains,
   });
   const pages: string[] = [];
@@ -99,6 +102,7 @@ async function restoreManifest(manifest: VersionManifest, deps: RestoreDeps): Pr
     pages: manifest.pages,
     tokens: manifest.tokens,
     ...(manifest.libraries ? { libraries: manifest.libraries } : {}),
+    ...(manifest.textStyles ? { textStyles: manifest.textStyles } : {}),
     mains: manifest.mains,
   });
   const pages: string[] = [];
@@ -129,6 +133,7 @@ export function restoreShellParts(shell: ShellDoc, parts: ShellParts, origin: un
       pages: parts.pages,
       tokens: parts.tokens,
       ...(parts.libraries ? { libraries: parts.libraries } : {}),
+      ...(parts.textStyles ? { textStyles: parts.textStyles } : {}),
       mains: parts.mains,
       renames: shell.renames(),
     },

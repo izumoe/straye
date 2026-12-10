@@ -79,7 +79,11 @@ export type Settings = {
   leftWidth: number;
   /** The Pages list's height, dragged from the line under it; null fits the pages, up to half the panel. */
   pagesHeight: number | null;
+  /** Which canvas edge the floating toolbar docks to. */
+  toolbarPosition: ToolbarPosition;
 };
+
+export type ToolbarPosition = "bottom" | "left" | "right" | "top";
 
 /** The on and off settings (the zoom menu's toggles). */
 export type ToggleSetting = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings];
@@ -103,6 +107,7 @@ export const DEFAULT_SETTINGS: Settings = {
   nudgeLarge: 8,
   leftWidth: 240,
   pagesHeight: null,
+  toolbarPosition: "bottom",
 };
 
 export type View = {
@@ -145,7 +150,7 @@ export type View = {
   /** Space held, or the hand tool: the canvas pans. */
   panning: boolean;
   preview: ThemeMode;
-  leftTab: "design" | "theme" | "assets" | "seo";
+  leftTab: "design" | "theme" | "assets";
   /**
    * The right panel's tab: the inspector, prototyping, or developer inspect (read only; the default for people who
    * can only view).
@@ -162,6 +167,7 @@ export type View = {
    */
   docTick: number;
   hotkeys: boolean;
+  commandPalette: boolean;
   /** Vector tools: the path being drawn with the pen, and the SVG whose points are being edited. */
   pen: PenDraft | null;
   /** With the pen and no path in progress: the open path end under the pointer, which a click carries on. */
@@ -202,10 +208,25 @@ export type PenDraft = {
   anchors: Anchor[];
   hover: { x: number; y: number } | null;
   continues?: { id: string; path: number; sub: number; fromStart: boolean; count: number };
+  appendTo?: { id: string; path: number };
+  attachTo?: { id: string; path: number; sub: number; anchor: number; isOpenEnd: boolean; fromStart: boolean };
+  snapTarget?: string | null;
 };
 /** Path edit mode on an SVG node: which points are selected (path is the n-th path element in its markup). */
 export type PointRef = { path: number; sub: number; anchor: number };
-export type PathEdit = { id: string; selected: PointRef[] };
+export type PathEditMode = "move" | "bend" | "cut" | "paint";
+export type PathEdit = {
+  id: string;
+  selected: PointRef[];
+  selectedVertices?: string[];
+  mode?: PathEditMode;
+  marquee?: { x1: number; y1: number; x2: number; y2: number } | null;
+  hover?: { kind: "segment" | "anchor"; x: number; y: number } | null;
+  hoverFace?: { polygon: { x: number; y: number }[]; filled: boolean } | null;
+  paintColor?: string;
+  snapGuides?: { x1: number; y1: number; x2: number; y2: number }[];
+  snapPoint?: { x: number; y: number } | null;
+};
 
 const SETTINGS_KEY = "straye.editor-settings";
 
@@ -408,7 +429,14 @@ export class EditorStore {
       this.currentYdoc = ydoc ?? new Y.Doc();
       this.currentDoc = new CanvasDoc(this.currentYdoc, { origin: this.origin });
       const undo = new Y.UndoManager(
-        [this.doc.pagesArray, this.doc.nodesMap, this.doc.tokensMap, this.doc.librariesMap, this.doc.keyframesMap],
+        [
+          this.doc.pagesArray,
+          this.doc.nodesMap,
+          this.doc.tokensMap,
+          this.doc.textStylesMap,
+          this.doc.librariesMap,
+          this.doc.keyframesMap,
+        ],
         { trackedOrigins: new Set([this.origin]), captureTimeout: CAPTURE_MS },
       );
       // Undo brings back the selection that went with the change.
@@ -429,10 +457,13 @@ export class EditorStore {
       });
       this.coordinator = coordinator;
       this.undo = coordinator;
-      this.shellUndo = new Y.UndoManager([shell.pagesArray, shell.tokensMap, shell.librariesMap, shell.keyframesMap], {
-        trackedOrigins: new Set([this.origin]),
-        captureTimeout: CAPTURE_MS,
-      });
+      this.shellUndo = new Y.UndoManager(
+        [shell.pagesArray, shell.tokensMap, shell.textStylesMap, shell.librariesMap, shell.keyframesMap],
+        {
+          trackedOrigins: new Set([this.origin]),
+          captureTimeout: CAPTURE_MS,
+        },
+      );
       coordinator.add(this.shellUndo);
       this.followRenameUndo(shell, this.shellUndo);
       shell.ydoc.on("update", this.onAnyUpdate);
@@ -474,6 +505,7 @@ export class EditorStore {
       layoutTick: 0,
       docTick: 0,
       hotkeys: false,
+      commandPalette: false,
       pen: null,
       penEnd: null,
       pathEdit: null,
@@ -506,6 +538,7 @@ export class EditorStore {
     this.followPage();
     this.doc.pagesArray.observeDeep(this.onPages);
     this.doc.tokensMap.observe(this.onTokens);
+    this.doc.textStylesMap.observe(this.onTextStyles);
     this.doc.keyframesMap.observe(this.onKeyframes);
     this.onKeyframes();
     this.doc.librariesMap.observe(this.onLibraries);
@@ -557,6 +590,7 @@ export class EditorStore {
     this.unfollowPage();
     this.doc.pagesArray.unobserveDeep(this.onPages);
     this.doc.tokensMap.unobserve(this.onTokens);
+    this.doc.textStylesMap.unobserve(this.onTextStyles);
     this.doc.keyframesMap.unobserve(this.onKeyframes);
     this.doc.librariesMap.unobserve(this.onLibraries);
     this.shell?.mainsMap.unobserve(this.onMains);
@@ -1101,6 +1135,10 @@ export class EditorStore {
     this.queueEmit();
   };
 
+  private onTextStyles = () => {
+    this.queueEmit();
+  };
+
   private keyframeList: { name: string; css: string }[] = [];
   private keyframesText = "";
 
@@ -1415,7 +1453,7 @@ export class EditorStore {
    * window resizes): measuring a selection or a marquee asks for it once per node, and every pointer move asks for it
    * once, and each fresh read could force a layout of the whole canvas in the middle of a frame.
    */
-  private viewportOrigin(): { left: number; top: number } {
+  viewportOrigin(): { left: number; top: number } {
     if (this.originCache) return this.originCache;
     const box = this.viewport?.getBoundingClientRect();
     if (!box) return { left: 0, top: 0 };

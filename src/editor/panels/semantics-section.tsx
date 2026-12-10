@@ -251,7 +251,7 @@ function ImageFields({
       {!sem.decorative && (
         <label
           className={cn(
-            "flex flex-col gap-1 rounded-[8px] bg-tray px-2 pt-[7px] pb-2 dark:bg-[#222226]",
+            "flex flex-col gap-1 rounded-[8px] bg-field px-2 pt-[7px] pb-2",
             !alt.trim() && "shadow-[inset_0_0_0_1px_var(--color-warn-line)]",
           )}
         >
@@ -363,16 +363,9 @@ export function PageSeoSection() {
         <button
           type="button"
           onClick={() => openPageSeo(store, frame.id)}
-          className="flex h-7 flex-1 items-center justify-center rounded-[8px] bg-tray text-xs leading-4 text-text hover:bg-hover dark:bg-[#222226]"
+          className="flex h-7 flex-1 items-center justify-center rounded-[8px] bg-field text-xs leading-4 text-text hover:bg-hover"
         >
           Edit page SEO
-        </button>
-        <button
-          type="button"
-          onClick={() => store.set({ leftTab: "seo", leftPanel: true })}
-          className="flex h-7 flex-1 items-center justify-center rounded-[8px] bg-tray text-xs leading-4 text-text hover:bg-hover dark:bg-[#222226]"
-        >
-          Run checks
         </button>
       </Row>
     </Section>

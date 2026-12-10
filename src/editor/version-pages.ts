@@ -25,6 +25,8 @@ export class VersionPages implements PageSource {
       pages: manifest.pages,
       tokens: manifest.tokens,
       ...(manifest.libraries ? { libraries: manifest.libraries } : {}),
+      ...(manifest.keyframes ? { keyframes: manifest.keyframes } : {}),
+      ...(manifest.textStyles ? { textStyles: manifest.textStyles } : {}),
       mains: manifest.mains,
     });
     const pages = manifest.pages.map((page) => page.id);

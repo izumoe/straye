@@ -2,19 +2,16 @@ import { baseOf } from "@straye/doc";
 import { useSyncExternalStore } from "react";
 import { type EditorStore, useEditor } from "../store";
 
-// The SEO interface's own state, kept beside the editor's (one per EditorStore) so the editor's view type stays as
-// it is: which page's SEO dialog is open and on which tab, and which page the SEO tab audits.
+// The SEO dialog's own state, kept beside the editor's (one per EditorStore).
 
 export type SeoTab = "search" | "social" | "data";
 
 export type SeoView = {
   /** The page SEO dialog: the top-level frame it edits, and its tab. */
   dialog: { frameId: string; tab: SeoTab } | null;
-  /** The page the SEO tab shows, when someone picked one (else the selection's, else the first). */
-  frameId: string | null;
 };
 
-const INITIAL: SeoView = { dialog: null, frameId: null };
+const INITIAL: SeoView = { dialog: null };
 
 export class SeoState {
   view: SeoView = INITIAL;
@@ -59,5 +56,5 @@ export function useSeo<T>(pick: (view: SeoView) => T): T {
 export function openPageSeo(store: EditorStore, id: string, tab: SeoTab = "search") {
   // A breakpoint's page is its base design's (one page at every width).
   const frameId = baseOf(store.doc, store.path(id)[0] ?? id);
-  seoState(store).set({ dialog: { frameId, tab }, frameId });
+  seoState(store).set({ dialog: { frameId, tab } });
 }

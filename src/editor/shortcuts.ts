@@ -57,6 +57,7 @@ import {
   stepLetterSpacing,
   stepLineHeight,
   swapFillAndStroke,
+  tidyUp,
   toggleBold,
   toggleClip,
   toggleItalic,
@@ -64,6 +65,7 @@ import {
   toggleUnderline,
   unlockAll,
 } from "./tools/commands";
+import { maskSelection } from "./tools/masks";
 
 // The editor's hotkeys, all on Ctrl. The same table feeds the
 // keyboard shortcuts sheet (Ctrl Shift ?).
@@ -87,6 +89,7 @@ export const HOTKEYS: HotkeyGroup[] = [
       ["Eyedropper", "I"],
       ["Measure while held", "Alt"],
       ["Search in file", "Ctrl F"],
+      ["Command palette", "Ctrl K"],
       ["Keyboard shortcuts", "Ctrl Shift ?"],
     ],
   },
@@ -111,7 +114,7 @@ export const HOTKEYS: HotkeyGroup[] = [
     keys: [
       ["Show or hide", "Ctrl Shift H"],
       ["Lock or unlock", "Ctrl Shift L"],
-      ["Layers tab, Theme tab, Assets tab, SEO tab", "Alt 1, Alt 2, Alt 3, Alt 4"],
+      ["Design tab, Theme tab, Assets tab", "Alt 1, Alt 2, Alt 3"],
       ["Collapse all layers", "Alt L"],
       ["Unlock all", "Ctrl Alt Shift L"],
       ["Delete", "Delete"],
@@ -142,6 +145,7 @@ export const HOTKEYS: HotkeyGroup[] = [
       ["Export", "Ctrl Shift E"],
       ["Duplicate", "Ctrl D"],
       ["Wrap in frame", "Ctrl Alt G"],
+      ["Use as mask", "Ctrl Alt M"],
       ["Unwrap frame", "Ctrl Shift G"],
       ["Add flex layout", "Shift A"],
       ["Remove flex", "Alt Shift A"],
@@ -152,6 +156,7 @@ export const HOTKEYS: HotkeyGroup[] = [
       ["Align top, bottom, left, right", "Alt W, S, A, D"],
       ["Align centres", "Alt V, Alt H"],
       ["Distribute", "Alt Shift H, V"],
+      ["Tidy up", "Ctrl Alt Shift T"],
       ["Clip content", "Alt C"],
       ["Frame selection", "Shift F"],
       ["Copy and paste styles", "Ctrl Alt C, V"],
@@ -272,18 +277,25 @@ export function useShortcuts(store: EditorStore, interactions: Interactions, col
     let pendingPaste: { mode: PasteMode; at: number } | null = null;
     const modality = trackFocusModality(window);
     const onKeyDown = (event: KeyboardEvent) => {
+      const mod = hasMod(event);
+      const lower = event.key.toLowerCase();
+      if (store.view.commandPalette) {
+        if (mod && !event.shiftKey && !event.altKey && (lower === "k" || event.key === "/")) {
+          event.preventDefault();
+          store.set({ commandPalette: false });
+        }
+        return;
+      }
       if (isTyping(event.target)) return;
       // The pen and path edit mode take Enter, Escape, Delete and arrows while they are in use.
       if (interactions.paths.key(event)) return;
       if (prototypeKey(store, event)) return;
       // Reload, the address bar, tabs and devtools are the browser's, whatever the editor is doing.
       if (isBrowserKey(event)) return;
-      const mod = hasMod(event);
       const key = event.key;
       // A button, checkbox or radio in a panel or popup that has focus takes Tab and Enter as the browser means
       // them, moving focus on and pressing it; the canvas keeps them while nothing outside it has focus.
       if ((key === "Tab" || key === "Enter") && !mod && isControl(event.target, modality)) return;
-      const lower = key.toLowerCase();
       const readOnly = store.view.readOnly;
       const handled = () => event.preventDefault();
       const run = (fn: () => void) => {
@@ -337,6 +349,8 @@ export function useShortcuts(store: EditorStore, interactions: Interactions, col
         }
         if ((key === "?" || key === "/") && event.shiftKey)
           return run(() => store.set({ hotkeys: !store.view.hotkeys }));
+        if ((lower === "k" || key === "/") && !event.shiftKey && !event.altKey)
+          return run(() => store.set({ commandPalette: !store.view.commandPalette }));
         // Ctrl . and Ctrl \ show and hide the whole interface; Ctrl Shift \ only the left panel, like Shift .
         if (!event.altKey && !event.shiftKey && (event.code === "Period" || event.code === "Backslash"))
           return run(() => toggleInterface(store));
@@ -367,6 +381,8 @@ export function useShortcuts(store: EditorStore, interactions: Interactions, col
           if (event.shiftKey && event.code === "KeyL") return run(() => unlockAll(store));
           if (event.shiftKey && event.code === "KeyR") return run(() => resizeTo(store, "fit"));
           if (event.shiftKey && event.code === "KeyF") return run(() => resizeTo(store, "fill"));
+          if (event.shiftKey && event.code === "KeyT" && store.view.selection.length >= 3)
+            return run(() => tidyUp(store));
           if (event.code === "Comma") return run(() => stepFontWeight(store, -1));
           if (event.code === "Period") return run(() => stepFontWeight(store, 1));
           if (event.code === "KeyL") return run(() => setTextAlign(store, "left"));
@@ -376,6 +392,7 @@ export function useShortcuts(store: EditorStore, interactions: Interactions, col
           if (event.code === "KeyC") return run(() => void (copyStyles(store) && store.notify?.("Copied styles")));
           if (event.code === "KeyV") return run(() => void pasteStyles(store));
           if (event.code === "KeyG") return run(() => frameSelection(store));
+          if (event.code === "KeyM" && !event.shiftKey) return run(() => maskSelection(store));
           if (event.code === "KeyK") return run(() => createComponentFromSelection(store));
           if (event.code === "KeyB") return run(() => detachSelection(store));
           // Boolean operations, Figma's keys with Ctrl (none of them clashes with another command).
@@ -441,7 +458,6 @@ export function useShortcuts(store: EditorStore, interactions: Interactions, col
         if (event.code === "Digit1") return run(() => store.set({ leftTab: "design" }));
         if (event.code === "Digit2") return run(() => store.set({ leftTab: "theme" }));
         if (event.code === "Digit3") return run(() => store.set({ leftTab: "assets" }));
-        if (event.code === "Digit4") return run(() => store.set({ leftTab: "seo" }));
         if (event.code === "KeyA" && event.shiftKey && !readOnly) return run(() => setFlex(store, false));
         if (event.code === "KeyT" && !event.shiftKey && store.view.selection.length)
           return run(() => void withNotice(store, () => copyAsTailwind(store), "Copied as Tailwind"));
@@ -664,7 +680,7 @@ export function useShortcuts(store: EditorStore, interactions: Interactions, col
         return;
       }
       const files = Array.from(event.dataTransfer?.files ?? []).filter(
-        (file) => file.type.startsWith("image/") || isRiveFile(file),
+        (file) => file.type.startsWith("image/") || /\.svg$/i.test(file.name) || isRiveFile(file),
       );
       if (!files.length || store.view.readOnly) return;
       if (!(event.target as Element | null)?.closest?.("[data-canvas]")) return;
@@ -701,7 +717,7 @@ export function useShortcuts(store: EditorStore, interactions: Interactions, col
 }
 
 /** Runs a copy or export, then confirms it, or shows what went wrong. */
-async function withNotice(store: EditorStore, work: () => Promise<void>, message: string | (() => string)) {
+export async function withNotice(store: EditorStore, work: () => Promise<void>, message: string | (() => string)) {
   try {
     await work();
     store.notify?.(typeof message === "string" ? message : message());

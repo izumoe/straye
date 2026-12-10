@@ -1,4 +1,6 @@
+import { Popover } from "@base-ui/react/popover";
 import { linesIn, linkRange, nodeRuns, pagePathOf, px, textLines } from "@straye/doc";
+import { useState } from "react";
 import { primaryFamily, WEIGHT_NAMES, weightsOf } from "../fonts";
 import {
   AlignBottomIcon,
@@ -8,22 +10,31 @@ import {
   AlignMiddleIcon,
   AlignRightIcon,
   AlignTopIcon,
+  CheckIcon,
   GapIcon,
   LineHeightIcon,
+  MinusIcon,
+  PlusIcon,
   TokensIcon,
 } from "../icons";
 import { useView } from "../store";
 import { sharedLink } from "../text-format";
 import { toggleList } from "../tools/commands";
-import { NumberField, Row, Section, Seg, SelectField } from "./controls";
+import { fieldClass, NumberField, Row, Section, Seg, SelectField } from "./controls";
 import { FontPicker } from "./font-picker";
 import { TokenNumberField } from "./token-field";
 import { common, useSelection } from "./use-selection";
 
 export function TextSection() {
   // Each formatting the text shows (or the selected characters show) counts, so differing runs read as Mixed.
-  const { nodes: layers, texts: nodes, readOnly, setText: set, range } = useSelection();
+  const { store, ids, nodes: layers, texts: nodes, readOnly, setText: set, range } = useSelection();
+  const [stylesOpen, setStylesOpen] = useState(false);
+  const [styleName, setStyleName] = useState("");
   if (!layers.length || !layers.every((node) => node.type === "text")) return null;
+  const savedStyles = stylesOpen ? store.doc.textStyles() : [];
+  const linkedRaw = common(layers, (node) => node.textStyle ?? "");
+  const linkedName = linkedRaw ? linkedRaw : null;
+  const stylesLocked = readOnly || layers.some((node) => Boolean(node.source));
   const family = common(nodes, (node) => node.styles.fontFamily ?? "Inter");
   const weight = common(nodes, (node) => node.styles.fontWeight ?? "400");
   const italic = common(nodes, (node) => node.styles.fontStyle === "italic");
@@ -68,7 +79,120 @@ export function TextSection() {
               {range.end - range.start === 1 ? "1 character" : `${range.end - range.start} characters`}
             </span>
           )}
-          <TokensIcon />
+          <Popover.Root open={stylesOpen} onOpenChange={setStylesOpen}>
+            <Popover.Trigger
+              aria-label="Text styles"
+              title="Text styles"
+              className="flex h-6 items-center gap-1 rounded-[6px] px-1.5 text-text-2 transition-colors hover:bg-hover hover:text-text"
+            >
+              {linkedName && <span className="max-w-24 truncate text-[11px] text-accent-text">{linkedName}</span>}
+              <TokensIcon />
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Positioner side="left" align="start" sideOffset={12} collisionPadding={12} className="z-50">
+                <Popover.Popup className="w-[240px] rounded-[14px] bg-card p-2.5 shadow-popup outline-none">
+                  <div className="mb-1.5 flex items-center justify-between px-1">
+                    <span className="text-[12px] font-semibold text-text">Text styles</span>
+                    {linkedName && !stylesLocked && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => store.edit((doc) => doc.saveTextStyle(linkedName, layers[0]?.styles ?? {}))}
+                          className="text-[11px] font-medium text-accent-text hover:underline"
+                        >
+                          Update
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => store.edit((doc) => doc.applyTextStyle(ids, null))}
+                          className="text-[11px] text-text-2 hover:text-text"
+                        >
+                          Detach
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {savedStyles.length === 0 ? (
+                    <p className="px-1 py-1.5 text-[11.5px] leading-4 text-text-fade">No saved text styles yet.</p>
+                  ) : (
+                    <div className="mb-2 flex max-h-48 flex-col gap-0.5 overflow-y-auto">
+                      {savedStyles.map((item) => {
+                        const active = linkedName === item.name;
+                        const sizeLabel = px(item.styles.fontSize) ?? item.styles.fontSize ?? "16px";
+                        const weightLabel = item.styles.fontWeight ?? "400";
+                        return (
+                          <div key={item.name} className="group flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={stylesLocked}
+                              onClick={() => {
+                                store.edit((doc) => doc.applyTextStyle(ids, item.name));
+                                setStylesOpen(false);
+                              }}
+                              className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[7px] px-1.5 text-left text-xs hover:bg-hover disabled:pointer-events-none"
+                            >
+                              <span className="w-3 shrink-0 text-accent-text">
+                                {active ? <CheckIcon size={12} /> : null}
+                              </span>
+                              <span className="min-w-0 flex-1 truncate text-text">{item.name}</span>
+                              <span className="shrink-0 font-mono text-[10.5px] text-text-fade">
+                                {sizeLabel} / {weightLabel}
+                              </span>
+                            </button>
+                            {!readOnly && (
+                              <button
+                                type="button"
+                                aria-label={`Delete ${item.name} text style`}
+                                title="Delete style"
+                                onClick={() => store.edit((doc) => doc.deleteTextStyle(item.name))}
+                                className="flex size-6 shrink-0 items-center justify-center rounded-[6px] text-text-3 opacity-0 group-hover:opacity-100 hover:bg-hover hover:text-text"
+                              >
+                                <MinusIcon size={12} />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {!stylesLocked && (
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const name = styleName.trim();
+                        if (!name) return;
+                        store.edit((doc) => {
+                          const saved = doc.saveTextStyle(name, layers[0]?.styles ?? {});
+                          doc.applyTextStyle(ids, saved);
+                        });
+                        setStyleName("");
+                      }}
+                      className="flex items-center gap-1.5 border-t border-border pt-2"
+                    >
+                      <label className={`${fieldClass} min-w-0 flex-1`}>
+                        <input
+                          value={styleName}
+                          placeholder="New style name"
+                          aria-label="New text style name"
+                          onChange={(event) => setStyleName(event.currentTarget.value)}
+                          className="w-full min-w-0 bg-transparent text-xs text-text outline-none placeholder:text-text-fade"
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        aria-label="Save text style"
+                        title="Save text style"
+                        disabled={!styleName.trim()}
+                        className="flex size-7 shrink-0 items-center justify-center rounded-[7px] text-text-2 hover:bg-hover hover:text-text disabled:pointer-events-none disabled:opacity-40"
+                      >
+                        <PlusIcon size={13} />
+                      </button>
+                    </form>
+                  )}
+                </Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
         </span>
       }
     >
@@ -210,7 +334,7 @@ export function LinkSection() {
       <button
         type="button"
         disabled={!canLink}
-        className="flex h-7 min-w-0 items-center gap-2 rounded-[8px] bg-tray px-2 text-left text-xs leading-4 dark:bg-[#222226]"
+        className="flex h-7 min-w-0 items-center gap-2 rounded-[8px] bg-field px-2 text-left text-xs leading-4"
         onClick={() => store.set({ linkEdit: { id: editing, ...target } })}
       >
         <span className={label ? "min-w-0 flex-1 truncate text-text" : "min-w-0 flex-1 truncate text-text-3"}>

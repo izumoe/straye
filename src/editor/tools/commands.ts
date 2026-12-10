@@ -1,4 +1,6 @@
 import {
+  cloneVectorNetwork,
+  findEnclosedFaces,
   linesIn,
   type NodeData,
   nodeRuns,
@@ -20,14 +22,14 @@ import { selectedRange, textPieces, togglePatch, writeTextStyles } from "../text
 // arrows, the text steps (size, weight, tracking, leading, alignment), copy and paste styles, and the eyedropper.
 
 /** Placed nodes move by left and top; children in a flex flow are laid out by their parent and stay. */
-function placed(store: EditorStore, ids: string[]) {
+export function placed(store: EditorStore, ids: string[]) {
   return ids.filter((id) => {
     const node = store.node(id);
     return node && !store.isLocked(id) && !store.inFlow(id);
   });
 }
 
-function moveBy(store: EditorStore, id: string, dx: number, dy: number, styles: StyleInput = {}) {
+export function moveBy(store: EditorStore, id: string, dx: number, dy: number, styles: StyleInput = {}) {
   const node = store.node(id);
   if (!node) return styles;
   if (dx) styles.left = Math.round(((px(node.styles.left) ?? 0) + dx) * 100) / 100;
@@ -90,6 +92,113 @@ export function distribute(store: EditorStore, axis: "x" | "y") {
       const delta = at - current;
       doc.updateStyles(item.id, moveBy(store, item.id, axis === "x" ? delta : 0, axis === "y" ? delta : 0));
       at += (axis === "x" ? item.rect.width : item.rect.height) + gap;
+    }
+  });
+  store.checkpoint();
+}
+
+/** Pure layout planner for Figma-style Tidy Up on 3+ layers (detects 2D grids on 4+ items, else 1D row/col). */
+export function planTidyUp(items: { id: string; rect: Rect }[]): { id: string; dx: number; dy: number }[] {
+  if (items.length < 3) return [];
+  const minX = Math.min(...items.map((item) => item.rect.x));
+  const maxX = Math.max(...items.map((item) => item.rect.x + item.rect.width));
+  const minY = Math.min(...items.map((item) => item.rect.y));
+  const maxY = Math.max(...items.map((item) => item.rect.y + item.rect.height));
+
+  if (items.length >= 4) {
+    const avgHeight = items.reduce((sum, item) => sum + item.rect.height, 0) / items.length;
+    const byY = [...items].sort((a, b) => a.rect.y - b.rect.y || a.rect.x - b.rect.x);
+    const rows: { id: string; rect: Rect }[][] = [];
+    let rowTop = byY[0]?.rect.y ?? 0;
+    for (const item of byY) {
+      if (!rows.length || item.rect.y - rowTop > avgHeight * 0.5) {
+        rows.push([item]);
+        rowTop = item.rect.y;
+      } else {
+        rows[rows.length - 1]?.push(item);
+      }
+    }
+    for (const row of rows) row.sort((a, b) => a.rect.x - b.rect.x);
+    const maxCols = Math.max(...rows.map((row) => row.length));
+    if (rows.length >= 2 && (rows.every((row) => row.length >= 2) || maxCols >= 2)) {
+      const hGaps: number[] = [];
+      for (const row of rows) {
+        for (let i = 0; i + 1 < row.length; i++) {
+          const a = row[i] as (typeof row)[number];
+          const b = row[i + 1] as (typeof row)[number];
+          const g = b.rect.x - (a.rect.x + a.rect.width);
+          if (g > 0) hGaps.push(g);
+        }
+      }
+      const gapX = hGaps.length ? Math.round(hGaps.reduce((s, g) => s + g, 0) / hGaps.length) : 16;
+
+      const rowHeights = rows.map((row) => Math.max(...row.map((item) => item.rect.height)));
+      const rowTops = rows.map((row) => Math.min(...row.map((item) => item.rect.y)));
+      const vGaps: number[] = [];
+      for (let r = 0; r + 1 < rows.length; r++) {
+        const g = (rowTops[r + 1] ?? 0) - ((rowTops[r] ?? 0) + (rowHeights[r] ?? 0));
+        if (g > 0) vGaps.push(g);
+      }
+      const gapY = vGaps.length ? Math.round(vGaps.reduce((s, g) => s + g, 0) / vGaps.length) : 16;
+
+      const colWidths = Array.from({ length: maxCols }, (_, col) =>
+        Math.max(...rows.map((row) => row[col]?.rect.width ?? 0)),
+      );
+      const colStarts: number[] = [];
+      let cx = minX;
+      for (let col = 0; col < maxCols; col++) {
+        colStarts.push(cx);
+        cx += (colWidths[col] ?? 0) + gapX;
+      }
+
+      const moves: { id: string; dx: number; dy: number }[] = [];
+      let cy = minY;
+      for (let r = 0; r < rows.length; r++) {
+        const row = rows[r] ?? [];
+        for (let c = 0; c < row.length; c++) {
+          const item = row[c] as (typeof row)[number];
+          moves.push({ id: item.id, dx: (colStarts[c] ?? minX) - item.rect.x, dy: cy - item.rect.y });
+        }
+        cy += (rowHeights[r] ?? 0) + gapY;
+      }
+      return moves;
+    }
+  }
+
+  const axis = maxX - minX >= maxY - minY ? "x" : "y";
+  const sorted = [...items].sort((a, b) =>
+    axis === "x" ? a.rect.x - b.rect.x || a.rect.y - b.rect.y : a.rect.y - b.rect.y || a.rect.x - b.rect.x,
+  );
+  const gaps: number[] = [];
+  for (let i = 0; i + 1 < sorted.length; i++) {
+    const a = sorted[i] as (typeof sorted)[number];
+    const b = sorted[i + 1] as (typeof sorted)[number];
+    gaps.push(axis === "x" ? b.rect.x - (a.rect.x + a.rect.width) : b.rect.y - (a.rect.y + a.rect.height));
+  }
+  const gap = Math.max(0, Math.round(gaps.reduce((sum, g) => sum + g, 0) / gaps.length));
+  const first = sorted[0] as (typeof sorted)[number];
+  let cursor = axis === "x" ? first.rect.x : first.rect.y;
+  const crossTarget = axis === "x" ? first.rect.y : first.rect.x;
+  return sorted.map((item) => {
+    const dx = axis === "x" ? cursor - item.rect.x : crossTarget - item.rect.x;
+    const dy = axis === "x" ? crossTarget - item.rect.y : cursor - item.rect.y;
+    cursor += (axis === "x" ? item.rect.width : item.rect.height) + gap;
+    return { id: item.id, dx, dy };
+  });
+}
+
+/** Tidies up 3+ selected placed layers into an evenly spaced row, column, or grid. */
+export function tidyUp(store: EditorStore) {
+  const ids = placed(store, store.view.selection);
+  if (ids.length < 3) return;
+  const items = ids
+    .map((id) => ({ id, rect: store.rect(id) }))
+    .filter((item): item is { id: string; rect: Rect } => !!item.rect);
+  const moves = planTidyUp(items);
+  if (!moves.length) return;
+  store.edit((doc) => {
+    for (const move of moves) {
+      if (move.dx || move.dy) doc.updateStyles(move.id, moveBy(store, move.id, move.dx, move.dy));
     }
   });
   store.checkpoint();
@@ -445,7 +554,25 @@ export function swapFillAndStroke(store: EditorStore) {
     for (const id of ids) {
       const node = store.node(id);
       if (!node) continue;
-      if (node.type === "svg" && node.svg) {
+      if (node.type === "svg" && node.vector) {
+        const next = cloneVectorNetwork(node.vector);
+        const fill = next.regions[0]?.fill;
+        const stroke = next.stroke;
+        if (stroke && stroke !== "none") {
+          next.regions = next.regions.length
+            ? next.regions.map((region) => ({ ...region, fill: stroke }))
+            : findEnclosedFaces(next).map((face, idx) => ({ id: `r${idx + 1}`, loops: [face.loop], fill: stroke }));
+        } else {
+          next.regions = [];
+        }
+        if (fill && fill !== "none") {
+          next.stroke = fill;
+          if (!next.strokeWidth) next.strokeWidth = 1;
+        } else {
+          delete next.stroke;
+        }
+        doc.setVectorNetwork(id, next, { refit: false });
+      } else if (node.type === "svg" && node.svg) {
         doc.setSvg(id, swapSvgPaints(node.svg));
       } else if (node.type === "text") {
         const fill = node.styles.color ?? "#000000";

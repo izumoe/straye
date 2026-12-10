@@ -1,7 +1,8 @@
-import { type Constraint, camelToKebab, DEFAULT_GUIDE, type LayoutGuide, px } from "@straye/doc";
+import { type Constraint, camelToKebab, DEFAULT_GUIDE, type LayoutGuide, px, type ThemeMode } from "@straye/doc";
+import { useState } from "react";
 import { EyeIcon, EyeOffIcon, MinusIcon, PlusIcon } from "../icons";
 import { ColorField } from "./color-picker";
-import { EmptySection, IconAction, NumberField, Row, Section, Seg, SelectField, Toggle } from "./controls";
+import { EmptySection, fieldClass, IconAction, NumberField, Row, Section, Seg, SelectField, Toggle } from "./controls";
 import { common, useSelection } from "./use-selection";
 
 // The remaining inspector sections: Text decoration and Text stroke for text, Constraints for placed
@@ -436,6 +437,223 @@ export function FontFeaturesSection() {
   );
 }
 
+// ---- Variable font axes ----
+
+export const VARIABLE_AXES: { tag: string; label: string; min: number; max: number; step: number; fallback: number }[] =
+  [
+    { tag: "wght", label: "Weight", min: 100, max: 900, step: 1, fallback: 400 },
+    { tag: "wdth", label: "Width", min: 50, max: 200, step: 1, fallback: 100 },
+    { tag: "opsz", label: "Optical", min: 8, max: 144, step: 1, fallback: 14 },
+    { tag: "slnt", label: "Slant", min: -15, max: 15, step: 0.5, fallback: 0 },
+    { tag: "GRAD", label: "Grade", min: -50, max: 150, step: 1, fallback: 0 },
+  ];
+
+export function isValidAxisTag(tag: string): boolean {
+  if (tag.length !== 4) return false;
+  for (let i = 0; i < 4; i++) {
+    const code = tag.charCodeAt(i);
+    if (code < 0x20 || code > 0x7e || tag[i] === '"' || tag[i] === "'") return false;
+  }
+  return true;
+}
+
+const STANDARD_AXIS_TAGS = new Set(VARIABLE_AXES.map((axis) => axis.tag));
+
+/** font-variation-settings as axis tag to numeric value (case-sensitive 4-char OpenType tags). */
+export function readVariations(value: string | undefined): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const match of (value ?? "").matchAll(/["']([^"']{4})["']\s*(-?\d+(?:\.\d+)?)/g)) {
+    const tag = match[1] ?? "";
+    const num = Number(match[2]);
+    if (isValidAxisTag(tag) && Number.isFinite(num)) out.set(tag, num);
+  }
+  return out;
+}
+
+export function formatVariations(axes: Map<string, number>): string | null {
+  const parts = Array.from(axes, ([tag, val]) => `"${tag}" ${Number.isInteger(val) ? val : Number(val.toFixed(2))}`);
+  return parts.length ? parts.join(", ") : null;
+}
+
+/** Variable font axes written to font-variation-settings. */
+export function FontVariationsSection() {
+  const { nodes, readOnly, set } = useSelection();
+  const [customTag, setCustomTag] = useState("");
+  const [customValue, setCustomValue] = useState("");
+  if (!nodes.length || !nodes.every((node) => node.type === "text")) return null;
+  const raw = common(nodes, (node) => node.styles.fontVariationSettings ?? "");
+  const axes = readVariations(raw ?? "");
+  if (!axes.size && raw !== null) {
+    return (
+      <EmptySection
+        label="Variable font axes"
+        disabled={readOnly}
+        onAdd={() => set({ fontVariationSettings: formatVariations(new Map([["wght", 400]])) })}
+      />
+    );
+  }
+  const updateAxis = (tag: string, nextVal: number) => {
+    const map = new Map(axes);
+    map.set(tag, nextVal);
+    set({ fontVariationSettings: formatVariations(map) });
+  };
+  const removeAxis = (tag: string) => {
+    const map = new Map(axes);
+    map.delete(tag);
+    set({ fontVariationSettings: formatVariations(map) });
+  };
+  const customAxes = Array.from(axes.entries()).filter(([tag]) => !STANDARD_AXIS_TAGS.has(tag));
+  const canAddCustom = isValidAxisTag(customTag);
+  const addCustomAxis = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canAddCustom) return;
+    const parsed = customValue.trim() === "" ? 0 : Number(customValue);
+    if (!Number.isFinite(parsed)) return;
+    updateAxis(customTag, parsed);
+    setCustomTag("");
+    setCustomValue("");
+  };
+  return (
+    <Section
+      title="Variable font axes"
+      action={
+        <IconAction
+          label="Remove variable axes"
+          disabled={readOnly}
+          onClick={() => set({ fontVariationSettings: null })}
+        >
+          <MinusIcon size={13} />
+        </IconAction>
+      }
+    >
+      {raw === null && <p className="text-xs leading-4 text-text-fade">Mixed axes. Adjust one to replace them all.</p>}
+      <div className="flex flex-col gap-1.5">
+        {VARIABLE_AXES.map((axis) => {
+          const active = axes.has(axis.tag);
+          const value = active ? (axes.get(axis.tag) ?? axis.fallback) : axis.fallback;
+          const clamped = Math.min(axis.max, Math.max(axis.min, value));
+          return (
+            <Row key={axis.tag} className="gap-2">
+              <span className="w-12 shrink-0 text-xs leading-4 text-text-2" title={`${axis.label} (${axis.tag})`}>
+                {axis.label}
+              </span>
+              <input
+                type="range"
+                aria-label={axis.label}
+                className="straye-range min-w-0 flex-1"
+                min={axis.min}
+                max={axis.max}
+                step={axis.step}
+                value={clamped}
+                disabled={readOnly}
+                onChange={(event) => updateAxis(axis.tag, Number(event.currentTarget.value))}
+              />
+              <NumberField
+                className="w-16 shrink-0"
+                title={`${axis.label} (${axis.tag})`}
+                value={active ? value : null}
+                placeholder={String(axis.fallback)}
+                min={axis.min}
+                max={axis.max}
+                step={axis.step}
+                disabled={readOnly}
+                onChange={(next) => updateAxis(axis.tag, next)}
+              />
+            </Row>
+          );
+        })}
+        {customAxes.map(([tag, value]) => (
+          <Row key={tag} className="gap-2">
+            <span className="w-12 shrink-0 font-mono text-xs leading-4 text-text" title={`Custom axis (${tag})`}>
+              {tag}
+            </span>
+            <NumberField
+              className="min-w-0 flex-1"
+              title={`Custom axis (${tag})`}
+              value={value}
+              step={1}
+              disabled={readOnly}
+              onChange={(next) => updateAxis(tag, next)}
+            />
+            <IconAction label={`Remove ${tag} axis`} disabled={readOnly} onClick={() => removeAxis(tag)}>
+              <MinusIcon size={13} />
+            </IconAction>
+          </Row>
+        ))}
+        {!readOnly && (
+          <form onSubmit={addCustomAxis} className="flex items-center gap-2">
+            <label className={`${fieldClass} w-14 shrink-0`} title="4-character OpenType axis tag (e.g. CHRP)">
+              <input
+                className="w-full min-w-0 bg-transparent font-mono text-xs leading-4 text-text outline-none placeholder:text-text-fade"
+                maxLength={4}
+                value={customTag}
+                placeholder="CHRP"
+                aria-label="Custom axis tag"
+                onChange={(event) => setCustomTag(event.currentTarget.value)}
+              />
+            </label>
+            <label className={`${fieldClass} min-w-0 flex-1`} title="Custom axis value">
+              <input
+                type="number"
+                step="any"
+                className="w-full min-w-0 bg-transparent font-mono text-xs leading-4 text-text outline-none placeholder:text-text-fade"
+                value={customValue}
+                placeholder="0"
+                aria-label="Custom axis value"
+                onChange={(event) => setCustomValue(event.currentTarget.value)}
+              />
+            </label>
+            <button
+              type="submit"
+              aria-label="Add custom axis"
+              title="Add custom axis"
+              disabled={!canAddCustom}
+              className="flex size-6 shrink-0 items-center justify-center rounded-[6px] text-text-2 transition-[background,color] duration-150 ease-[var(--ease-out)] hover:bg-hover hover:text-text disabled:pointer-events-none disabled:opacity-40"
+            >
+              <PlusIcon size={13} />
+            </button>
+          </form>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+// ---- Theme mode ----
+
+/** Frame token resolution mode: overrides CSS custom properties for this frame and its descendants. */
+export function ThemeModeSection() {
+  const { store, ids, nodes, readOnly } = useSelection();
+  if (!nodes.length || !nodes.every((node) => node.type === "frame")) return null;
+  const mode = common(nodes, (node) => (node.themeMode ?? "auto") as ThemeMode | "auto");
+  const setMode = (next: ThemeMode | "auto") =>
+    store.edit((doc) => doc.setThemeMode(ids, next === "auto" ? null : next));
+  return (
+    <Section
+      title="Theme mode"
+      action={
+        mode !== "auto" ? (
+          <IconAction label="Reset theme mode" disabled={readOnly} onClick={() => setMode("auto")}>
+            <MinusIcon size={13} />
+          </IconAction>
+        ) : undefined
+      }
+    >
+      <Seg
+        label="Theme mode"
+        value={mode}
+        disabled={readOnly}
+        options={[
+          { value: "auto", label: "Auto" },
+          { value: "light", label: "Light" },
+          { value: "dark", label: "Dark" },
+        ]}
+        onChange={(next) => setMode(next)}
+      />
+    </Section>
+  );
+}
+
 // ---- Other styles ----
 
 /** Properties some section already edits. Anything else shows in Other styles. */
@@ -529,6 +747,17 @@ const HANDLED = new Set([
   "WebkitTextStrokeColor",
   "paintOrder",
   "boxSizing",
+  "clipPath",
+  "maskImage",
+  "WebkitMaskImage",
+  "maskSize",
+  "WebkitMaskSize",
+  "maskRepeat",
+  "WebkitMaskRepeat",
+  "maskPosition",
+  "WebkitMaskPosition",
+  "maskMode",
+  "fontVariationSettings",
 ]);
 
 /** Other styles: the CSS on a layer that no section edits yet, listed so nothing is hidden. */

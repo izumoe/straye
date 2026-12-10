@@ -3,10 +3,16 @@ import * as Y from "yjs";
 import { CanvasDoc } from "./doc";
 import {
   arcToCubics,
+  attachToSubPath,
+  bendSegment,
+  clearHandle,
   continueSubPath,
   cubicPoint,
+  cutAtAnchor,
+  cutSegment,
   insertAnchor,
   isSmooth,
+  joinSubPaths,
   moveAnchor,
   moveHandle,
   nearestOnPath,
@@ -26,6 +32,7 @@ import {
   refitSvg,
   setSvgPathAttrs,
   setSvgPathD,
+  splitSvgToPaths,
   svgPaths,
   svgViewBox,
   viewBoxFit,
@@ -366,5 +373,179 @@ describe("refitting SVGs with transforms", () => {
       width: "100px",
       height: "100px",
     });
+  });
+});
+
+describe("vector edit operations (bend, cut, join)", () => {
+  it("bends a straight segment so its curve passes through the dragged point", () => {
+    const paths = parsePath("M0 0 L100 0");
+    const bent = bendSegment(paths, 0, 0, 0.5, { x: 0, y: -30 });
+    const [seg] = segments(bent[0] as NonNullable<(typeof bent)[0]>);
+    expect(seg).toBeDefined();
+    if (!seg) return;
+    const pt = cubicPoint(seg, 0.5);
+    close(pt.x, 50);
+    close(pt.y, -30);
+  });
+
+  it("bends an existing cubic curve at arbitrary t and clamps extreme t cleanly", () => {
+    const paths = parsePath("M0 0 C20 -40 80 -40 100 0");
+    const [origSeg] = segments(paths[0] as NonNullable<(typeof paths)[0]>);
+    expect(origSeg).toBeDefined();
+    if (!origSeg) return;
+    const origAt = cubicPoint(origSeg, 0.3);
+    const bent = bendSegment(paths, 0, 0, 0.3, { x: 10, y: 15 });
+    const [nextSeg] = segments(bent[0] as NonNullable<(typeof bent)[0]>);
+    expect(nextSeg).toBeDefined();
+    if (!nextSeg) return;
+    const nextAt = cubicPoint(nextSeg, 0.3);
+    close(nextAt.x, origAt.x + 10);
+    close(nextAt.y, origAt.y + 15);
+
+    const clamped = bendSegment(paths, 0, 0, 0.01, { x: 5, y: 5 });
+    const a0 = clamped[0]?.anchors[0];
+    expect(Number.isFinite(a0?.out?.x)).toBe(true);
+    expect(Number.isFinite(a0?.out?.y)).toBe(true);
+  });
+
+  it("clears one control handle without affecting the opposite handle", () => {
+    const paths = parsePath("M0 0 L50 0");
+    const withBoth = toggleSmooth(parsePath("M0 0 L50 0 L100 0"), 0, 1);
+    const cleared = clearHandle(withBoth, 0, 1, "in");
+    expect(cleared[0]?.anchors[1]?.in).toBeUndefined();
+    expect(cleared[0]?.anchors[1]?.out).toBeDefined();
+    expect(paths).toHaveLength(1);
+  });
+
+  it("cuts a segment from a closed shape, or splits/drops open subpaths", () => {
+    const square = parsePath("M0 0 L10 0 L10 10 L0 10 Z");
+    const opened = cutSegment(square, 0, 1);
+    expect(opened).toHaveLength(1);
+    expect(opened[0]?.closed).toBe(false);
+    expect(opened[0]?.anchors.map((a) => [a.x, a.y])).toEqual([
+      [10, 10],
+      [0, 10],
+      [0, 0],
+      [10, 0],
+    ]);
+
+    const open4 = parsePath("M0 0 L10 0 L20 0 L30 0");
+    const split = cutSegment(open4, 0, 1);
+    expect(split).toHaveLength(2);
+    expect(serializePath(split)).toBe("M0 0 L10 0 M20 0 L30 0");
+
+    const open2 = parsePath("M0 0 L10 0");
+    expect(cutSegment(open2, 0, 0)).toEqual([]);
+  });
+
+  it("cuts at an anchor to open a closed path or split an open path into two", () => {
+    const closed = parsePath("M0 0 L10 0 L10 10 Z");
+    const opened = cutAtAnchor(closed, 0, 1);
+    expect(opened).toHaveLength(1);
+    expect(opened[0]?.closed).toBe(false);
+    expect(opened[0]?.anchors.map((a) => [a.x, a.y])).toEqual([
+      [10, 0],
+      [10, 10],
+      [0, 0],
+      [10, 0],
+    ]);
+
+    const open3 = parsePath("M0 0 C5 -10 15 -10 20 0 C25 10 35 10 40 0");
+    const split = cutAtAnchor(open3, 0, 1);
+    expect(split).toHaveLength(2);
+    expect(split[0]?.anchors[1]?.out).toBeUndefined();
+    expect(split[0]?.anchors[1]?.in).toBeDefined();
+    expect(split[1]?.anchors[0]?.in).toBeUndefined();
+    expect(split[1]?.anchors[0]?.out).toBeDefined();
+  });
+
+  it("joins opposite endpoints of one subpath to close it, or merges two open subpaths", () => {
+    const single = parsePath("M0 0 L10 0 L10 10");
+    const closed = joinSubPaths(single, { path: 0, anchor: 0 }, { path: 0, anchor: 2 });
+    expect(closed).toHaveLength(1);
+    expect(closed[0]?.closed).toBe(true);
+
+    const two = parsePath("M0 0 L10 0 M30 0 L20 0");
+    const joined = joinSubPaths(two, { path: 0, anchor: 1 }, { path: 1, anchor: 1 });
+    expect(joined).toHaveLength(1);
+    expect(joined[0]?.closed).toBe(false);
+    expect(serializePath(joined)).toBe("M0 0 L10 0 L20 0 L30 0");
+  });
+
+  it("attaches a drawn stroke onto the start or end of an open subpath cleanly", () => {
+    const base = parsePath("M20 0 L40 0 L40 20");
+    const toStart = attachToSubPath(
+      base,
+      0,
+      [
+        { x: 0, y: 0 },
+        { x: 20, y: 0, in: { x: 10, y: -5 } },
+      ],
+      true,
+    );
+    expect(toStart).toHaveLength(1);
+    expect(toStart[0]?.anchors).toHaveLength(4);
+    expect(toStart[0]?.anchors[1]).toMatchObject({ x: 20, y: 0, in: { x: 10, y: -5 } });
+
+    const toEnd = attachToSubPath(
+      base,
+      0,
+      [
+        { x: 60, y: 20, out: { x: 55, y: 25 } },
+        { x: 40, y: 20, in: { x: 45, y: 25 } },
+      ],
+      false,
+    );
+    expect(toEnd).toHaveLength(1);
+    expect(toEnd[0]?.anchors).toHaveLength(4);
+    expect(toEnd[0]?.anchors[2]).toMatchObject({ x: 40, y: 20, out: { x: 45, y: 25 } });
+    expect(toEnd[0]?.anchors[3]).toMatchObject({ x: 60, y: 20, in: { x: 55, y: 25 } });
+  });
+});
+
+describe("splitSvgToPaths", () => {
+  it("splits multi-shape SVG with group transform and inherited paint into positioned pieces", () => {
+    const svg =
+      '<svg viewBox="0 0 100 100"><g transform="translate(10 20)" fill="#ff0000"><rect x="0" y="0" width="20" height="10"/><circle cx="50" cy="30" r="10"/></g></svg>';
+    const pieces = splitSvgToPaths(svg, 200, 200);
+    expect(pieces).toHaveLength(2);
+    expect(pieces[0]?.box).toEqual({ x: 20, y: 40, width: 40, height: 20 });
+    expect(pieces[0]?.svg).toContain('fill="#ff0000"');
+    expect(pieces[1]?.box.width).toBeCloseTo(40);
+    expect(pieces[1]?.box.height).toBeCloseTo(40);
+    expect(pieces[1]?.box.x).toBeCloseTo(100);
+    expect(pieces[1]?.box.y).toBeCloseTo(80);
+  });
+
+  it("scales stroke-width proportionally when viewBox scales to canvas box", () => {
+    const svg =
+      '<svg viewBox="0 0 24 24"><path d="M2 2 L22 2" stroke="#000" stroke-width="2"/><path d="M2 12 L22 12" stroke="#000" stroke-width="2"/></svg>';
+    const pieces = splitSvgToPaths(svg, 240, 240);
+    expect(pieces).toHaveLength(2);
+    expect(pieces[0]?.svg).toContain('stroke-width="20"');
+    expect(pieces[0]?.box.x).toBeCloseTo(20);
+  });
+
+  it("splits a single path with multiple subpaths into separate pieces", () => {
+    const svg = '<svg viewBox="0 0 100 100"><path d="M0 0 L10 0 L10 10 Z M50 50 L60 50 L60 60 Z" fill="#123"/></svg>';
+    const pieces = splitSvgToPaths(svg, 100, 100);
+    expect(pieces).toHaveLength(2);
+    expect(pieces[0]?.box).toEqual({ x: 0, y: 0, width: 10, height: 10 });
+    expect(pieces[1]?.box).toEqual({ x: 50, y: 50, width: 10, height: 10 });
+    expect(pieces[1]?.svg).toContain('fill="#123"');
+  });
+
+  it("skips defs/clipPath paths and preserves defs when paint references url(#...)", () => {
+    const svg =
+      '<svg viewBox="0 0 100 100"><defs><linearGradient id="g"><stop offset="0" stop-color="red"/></linearGradient><clipPath id="c"><path d="M0 0 L5 5"/></clipPath></defs><path d="M0 0 L20 20" fill="url(#g)"/><path d="M30 30 L50 50" fill="#000"/></svg>';
+    const pieces = splitSvgToPaths(svg, 100, 100);
+    expect(pieces).toHaveLength(2);
+    expect(pieces[0]?.svg).toContain('id="g"');
+    expect(pieces[1]?.svg).not.toContain('id="g"');
+  });
+
+  it("returns a single piece for a single-subpath SVG", () => {
+    const svg = '<svg viewBox="0 0 10 10"><path d="M0 0 L10 10"/></svg>';
+    expect(splitSvgToPaths(svg, 10, 10)).toHaveLength(1);
   });
 });

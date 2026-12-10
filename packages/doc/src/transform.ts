@@ -252,6 +252,7 @@ export const PRESERVE_CONFLICTS = [
   "clipPath",
   "mask",
   "maskImage",
+  "WebkitMaskImage",
   "isolation",
   "background",
   "backgroundColor",

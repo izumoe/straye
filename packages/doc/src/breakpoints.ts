@@ -279,6 +279,9 @@ export function expandBreakpoint(doc: CanvasDoc, raw: NodeData): Expansion {
   else delete out.root.semantics;
   if (base.seo) out.root.seo = base.seo;
   else delete out.root.seo;
+  const themeMode = raw.themeMode ?? base.themeMode;
+  if (themeMode) out.root.themeMode = themeMode;
+  else delete out.root.themeMode;
   // Its transform and camera are the base's, with the fields this width set over them.
   const transform = mergeTransform(base.transform, raw.transform);
   if (transform) out.root.transform = transform;

@@ -519,3 +519,79 @@ export function viewBoxFit(
   const y = /Y(Min|Mid|Max)/.exec(align)?.[1] ?? "Mid";
   return { sx: s, sy: s, tx: at(x, "x"), ty: at(y, "y") };
 }
+
+export type SplitSvgPiece = { svg: string; box: Box; name?: string };
+
+/**
+ * Splits a multi-shape or multi-subpath SVG into standalone SVG path pieces positioned in a `width` × `height` box,
+ * carrying transforms, `viewBoxFit`, inherited paint, scaled `stroke-width`, and referenced `<defs>`.
+ */
+export function splitSvgToPaths(markup: string, width: number, height: number): SplitSvgPiece[] {
+  const normalized = shapesToPaths(markup);
+  const rootAttrs = svgRootAttrs(normalized);
+  const vb = svgViewBox(normalized) ?? { x: 0, y: 0, width: width || 100, height: height || 100 };
+  const fit = viewBoxFit(vb, width, height, rootAttrs.preserveAspectRatio);
+  const fitMatrix: Matrix = {
+    a: fit.sx,
+    b: 0,
+    c: 0,
+    d: fit.sy,
+    e: fit.tx - vb.x * fit.sx,
+    f: fit.ty - vb.y * fit.sy,
+  };
+  const defs = normalized.match(/<defs\b[\s\S]*?<\/defs>/gi)?.join("") ?? "";
+  const elements = walk(normalized).filter((el) => el.tag === "path" && !el.undrawn && !el.nested);
+  if (!elements.length) return [];
+
+  const entries: { element: Walked; subpaths: SubPath[] }[] = [];
+  if (elements.length === 1) {
+    const only = elements[0] as Walked;
+    const subpaths = parsePath(only.attrs.d ?? "");
+    if (subpaths.length >= 2) {
+      for (const sub of subpaths) entries.push({ element: only, subpaths: [sub] });
+    } else if (subpaths.length === 1) {
+      entries.push({ element: only, subpaths });
+    }
+  } else {
+    for (const element of elements) {
+      const subpaths = parsePath(element.attrs.d ?? "");
+      if (subpaths.length) entries.push({ element, subpaths });
+    }
+  }
+
+  const out: SplitSvgPiece[] = [];
+  for (const { element, subpaths } of entries) {
+    const fullMatrix = multiply(fitMatrix, element.matrix);
+    const transformed = transformPaths(subpaths, fullMatrix);
+    const bounds = pathBounds(transformed);
+    if (!bounds) continue;
+    const box = padBox(bounds);
+    const localD = serializePath(translatePaths(transformed, -box.x, -box.y));
+    const paint: Record<string, string> = { ...element.paint };
+    if (element.attrs.opacity) paint.opacity = element.attrs.opacity;
+    const scale = Math.sqrt(Math.abs(fullMatrix.a * fullMatrix.d - fullMatrix.b * fullMatrix.c));
+    if (Number.isFinite(scale) && scale > 0) {
+      if (paint["stroke-width"] !== undefined) {
+        const parsed = Number.parseFloat(paint["stroke-width"]);
+        if (Number.isFinite(parsed)) paint["stroke-width"] = fmtNumber(parsed * scale);
+      } else if (
+        paint.stroke &&
+        paint.stroke !== "none" &&
+        paint.stroke !== "transparent" &&
+        Math.abs(scale - 1) > 1e-6
+      ) {
+        paint["stroke-width"] = fmtNumber(scale);
+      }
+    }
+    const paintAttrStr = Object.entries(paint)
+      .map(([k, v]) => ` ${k}="${escapeAttr(v)}"`)
+      .join("");
+    const needsDefs = Boolean(defs && /url\(#/i.test(paintAttrStr));
+    const w = fmtNumber(box.width);
+    const h = fmtNumber(box.height);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${needsDefs ? defs : ""}<path d="${escapeAttr(localD)}"${paintAttrStr}/></svg>`;
+    const name = element.attrs.id?.trim();
+    out.push({ svg, box, ...(name ? { name } : {}) });
+  }
+  return out;
+}

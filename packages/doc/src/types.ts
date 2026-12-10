@@ -7,6 +7,7 @@ import type { Semantics } from "./semantics";
 import type { PageSeo } from "./seo";
 import type { ShaderFill } from "./shader";
 import type { Scene3d, Transform } from "./transform";
+import type { VectorNetwork } from "./vector-network";
 import type { VideoFill } from "./video";
 
 // The shape of a Straye file, as plain values. The Yjs doc stores the same fields (see doc.ts); these are
@@ -39,6 +40,10 @@ export type NodeData = {
   runs?: TextRun[];
   /** SVG nodes only: the element's markup. */
   svg?: string;
+  /** Editable graph representation backing vector-network SVG nodes. */
+  vector?: VectorNetwork;
+  /** Text layers: name of a linked reusable text style in `textStylesMap`. */
+  textStyle?: string;
   locked: boolean;
   hidden: boolean;
   /** How a placed child follows its frame when the frame is resized (Figma-style constraints). */
@@ -90,6 +95,8 @@ export type NodeData = {
   transform?: Transform;
   /** Frames: the camera for the layers inside, and whether they share one 3D space (transform.ts). */
   scene3d?: Scene3d;
+  /** Frames: override token resolution mode for this frame and its descendants. */
+  themeMode?: ThemeMode;
   /**
    * CSS animations the layer plays (animation.ts), by shared keyframes or preset name. On an instance's root, its own
    * list replaces its main's, and an empty one takes the main's off.
@@ -174,6 +181,20 @@ export type Token = { name: string; type: TokenType; light: string; dark: string
 
 export type ThemeMode = "light" | "dark";
 
+export const TEXT_STYLE_PROPS = [
+  "fontFamily",
+  "fontSize",
+  "fontWeight",
+  "fontStyle",
+  "lineHeight",
+  "letterSpacing",
+  "textTransform",
+  "fontFeatureSettings",
+  "fontVariationSettings",
+] as const;
+
+export type TextStyleDef = { name: string; styles: Styles };
+
 /** A node to create, with its subtree. Produced by the HTML parser and by the editor's tools. */
 export type NodeSpec = {
   type: NodeType;
@@ -183,10 +204,13 @@ export type NodeSpec = {
   /** Formatted text (rich-text.ts); when set, it is the text and `text` is ignored. */
   runs?: TextRun[];
   svg?: string;
+  vector?: VectorNetwork;
+  textStyle?: string;
   locked?: boolean;
   hidden?: boolean;
   constraints?: Constraints;
   guides?: LayoutGuide[];
+  themeMode?: ThemeMode;
   exports?: ExportSetting[];
   component?: ComponentDef;
   componentSet?: ComponentSetDef;

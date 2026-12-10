@@ -655,4 +655,161 @@ export function scalePaths(paths: SubPath[], sx: number, sy: number, origin: Vec
   return transformPaths(paths, { a: sx, b: 0, c: 0, d: sy, e: origin.x - sx * origin.x, f: origin.y - sy * origin.y });
 }
 
+/** Bends one segment directly by dragging a point at parameter `t` by `delta`, preserving smoothness math cleanly. */
+export function bendSegment(
+  paths: SubPath[],
+  pathIndex: number,
+  segmentIndex: number,
+  t: number,
+  delta: Vec,
+): SubPath[] {
+  const out = clonePaths(paths);
+  const sub = out[pathIndex];
+  if (!sub || sub.anchors.length < 2) return out;
+  const maxSeg = sub.closed ? sub.anchors.length : sub.anchors.length - 1;
+  if (segmentIndex < 0 || segmentIndex >= maxSeg) return out;
+  const a = sub.anchors[segmentIndex] as Anchor;
+  const b = sub.anchors[(segmentIndex + 1) % sub.anchors.length] as Anchor;
+  const u = Math.max(0.15, Math.min(0.85, t));
+  const p1 = a.out ?? lerp(a, b, 1 / 3);
+  const p2 = b.in ?? lerp(a, b, 2 / 3);
+  const b1 = 3 * (1 - u) * (1 - u) * u;
+  const b2 = 3 * (1 - u) * u * u;
+  const s = 1 / (b1 * (1 - u) + b2 * u);
+  a.out = { x: p1.x + delta.x * s * (1 - u), y: p1.y + delta.y * s * (1 - u) };
+  b.in = { x: p2.x + delta.x * s * u, y: p2.y + delta.y * s * u };
+  return out;
+}
+
+/** Removes one control handle ("in" or "out") from an anchor without touching its sibling handle. */
+export function clearHandle(paths: SubPath[], pathIndex: number, anchorIndex: number, side: "in" | "out"): SubPath[] {
+  const out = clonePaths(paths);
+  const anchor = out[pathIndex]?.anchors[anchorIndex];
+  if (anchor) delete anchor[side];
+  return out;
+}
+
+/**
+ * Cuts a segment out of a subpath: a closed subpath opens with the cut endpoints clean; an open subpath splits
+ * into two pieces (dropping either half if it would be left with fewer than two points).
+ */
+export function cutSegment(paths: SubPath[], pathIndex: number, segmentIndex: number): SubPath[] {
+  const out = clonePaths(paths);
+  const sub = out[pathIndex];
+  if (!sub || sub.anchors.length < 2) return out;
+  const count = sub.anchors.length;
+  const maxSeg = sub.closed ? count : count - 1;
+  if (segmentIndex < 0 || segmentIndex >= maxSeg) return out;
+  if (sub.closed) {
+    const rotated = [...sub.anchors.slice(segmentIndex + 1), ...sub.anchors.slice(0, segmentIndex + 1)];
+    const first = rotated[0];
+    const last = rotated[rotated.length - 1];
+    if (first) delete first.in;
+    if (last) delete last.out;
+    out[pathIndex] = { closed: false, anchors: rotated };
+    return out;
+  }
+  const replacement: SubPath[] = [];
+  const before = sub.anchors.slice(0, segmentIndex + 1);
+  const after = sub.anchors.slice(segmentIndex + 1);
+  if (before.length >= 2) {
+    const end = before[before.length - 1];
+    if (end) delete end.out;
+    replacement.push({ closed: false, anchors: before });
+  }
+  if (after.length >= 2) {
+    const start = after[0];
+    if (start) delete start.in;
+    replacement.push({ closed: false, anchors: after });
+  }
+  out.splice(pathIndex, 1, ...replacement);
+  return out;
+}
+
+/**
+ * Splits a subpath at an anchor: a closed subpath opens at that point (duplicating the anchor as the two coincident
+ * ends); an open subpath splits at an interior anchor into two subpaths.
+ */
+export function cutAtAnchor(paths: SubPath[], pathIndex: number, anchorIndex: number): SubPath[] {
+  const out = clonePaths(paths);
+  const sub = out[pathIndex];
+  if (!sub || anchorIndex < 0 || anchorIndex >= sub.anchors.length) return out;
+  if (sub.closed) {
+    const head = sub.anchors[anchorIndex] as Anchor;
+    const endCopy: Anchor = { x: head.x, y: head.y, ...(head.in ? { in: { ...head.in } } : {}) };
+    const startCopy: Anchor = { x: head.x, y: head.y, ...(head.out ? { out: { ...head.out } } : {}) };
+    const opened = [startCopy, ...sub.anchors.slice(anchorIndex + 1), ...sub.anchors.slice(0, anchorIndex), endCopy];
+    out[pathIndex] = { closed: false, anchors: opened };
+    return out;
+  }
+  if (anchorIndex === 0 || anchorIndex === sub.anchors.length - 1) return out;
+  const split = sub.anchors[anchorIndex] as Anchor;
+  const left = [
+    ...sub.anchors.slice(0, anchorIndex),
+    { x: split.x, y: split.y, ...(split.in ? { in: { ...split.in } } : {}) },
+  ];
+  const right = [
+    { x: split.x, y: split.y, ...(split.out ? { out: { ...split.out } } : {}) },
+    ...sub.anchors.slice(anchorIndex + 1),
+  ];
+  out.splice(pathIndex, 1, { closed: false, anchors: left }, { closed: false, anchors: right });
+  return out;
+}
+
+/**
+ * Joins two open endpoints: opposite ends of the same subpath close it; endpoints of two separate open subpaths
+ * merge into a single continuous subpath.
+ */
+export function joinSubPaths(
+  paths: SubPath[],
+  a: { path: number; anchor: number },
+  b: { path: number; anchor: number },
+): SubPath[] {
+  const out = clonePaths(paths);
+  const subA = out[a.path];
+  const subB = out[b.path];
+  if (!subA || !subB || subA.closed || subB.closed) return out;
+  if (subA.anchors.length < 2 || subB.anchors.length < 2) return out;
+  const aEnd = a.anchor === 0 || a.anchor === subA.anchors.length - 1;
+  const bEnd = b.anchor === 0 || b.anchor === subB.anchors.length - 1;
+  if (!aEnd || !bEnd) return out;
+  if (a.path === b.path) {
+    if (a.anchor === b.anchor) return out;
+    subA.closed = true;
+    return out;
+  }
+  const orderedA = a.anchor === 0 ? reverseSubPath(subA) : subA;
+  const orderedB = b.anchor === subB.anchors.length - 1 ? reverseSubPath(subB) : subB;
+  const merged: SubPath = { closed: false, anchors: [...orderedA.anchors, ...orderedB.anchors] };
+  const first = Math.min(a.path, b.path);
+  const second = Math.max(a.path, b.path);
+  out[first] = merged;
+  out.splice(second, 1);
+  return out;
+}
+
+/**
+ * Merges a drawn open stroke (whose last anchor coincides with the target endpoint of `paths[pathIndex]`) into that
+ * open subpath so no duplicate junction anchor is left behind.
+ */
+export function attachToSubPath(paths: SubPath[], pathIndex: number, drawn: Anchor[], toStart: boolean): SubPath[] {
+  const out = clonePaths(paths);
+  const sub = out[pathIndex];
+  const tail = clonePaths([{ closed: false, anchors: drawn }])[0];
+  if (!sub || sub.closed || !tail || tail.anchors.length < 2 || !sub.anchors.length) return out;
+  if (toStart) {
+    const junction = tail.anchors[tail.anchors.length - 1] as Anchor;
+    const head = sub.anchors[0] as Anchor;
+    if (junction.in) head.in = { ...junction.in };
+    sub.anchors = [...tail.anchors.slice(0, -1), ...sub.anchors];
+    return out;
+  }
+  const rev = reverseSubPath(tail).anchors;
+  const junction = rev[0] as Anchor;
+  const end = sub.anchors[sub.anchors.length - 1] as Anchor;
+  if (junction.out) end.out = { ...junction.out };
+  sub.anchors = [...sub.anchors, ...rev.slice(1)];
+  return out;
+}
+
 export { COMMAND as PATH_COMMAND };

@@ -5,6 +5,7 @@ import { normalizeRuns, retextRuns, richRuns, runsText, type TextRun } from "./r
 import type { ShaderFill } from "./shader";
 import { mergeScene, mergeTransform } from "./transform";
 import type { InstanceData, LibraryCopy, NodeData, Override, Styles } from "./types";
+import { cloneVectorNetwork } from "./vector-network";
 import type { VideoFill } from "./video";
 
 const isShaderValue = (value: unknown): value is ShaderFill =>
@@ -345,6 +346,8 @@ export function expandInstance(source: ComponentSource, raw: NodeData): Expansio
   setOrDelete(out.root, "transform", mergeTransform(main.node.transform, raw.transform));
   setOrDelete(out.root, "scene3d", mergeScene(main.node.scene3d, raw.scene3d));
   setOrDelete(out.root, "animation", rootAnimation(raw, main.node));
+  if (raw.themeMode) out.root.themeMode = raw.themeMode;
+  else if (main.node.themeMode) out.root.themeMode = main.node.themeMode;
   const interactions = inheritInteractions(
     raw.interactions,
     qualifyInteractions(main.node.interactions, main.scope.library),
@@ -438,6 +441,9 @@ class Walker {
     if (child.text !== undefined) node.text = child.text;
     if (child.runs) node.runs = child.runs;
     if (child.svg !== undefined) node.svg = child.svg;
+    if (child.vector) node.vector = cloneVectorNetwork(child.vector);
+    if (child.textStyle) node.textStyle = child.textStyle;
+    if (child.themeMode) node.themeMode = child.themeMode;
     if (child.constraints) node.constraints = { ...child.constraints };
     if (child.guides) node.guides = child.guides;
     if (child.exports) node.exports = child.exports;

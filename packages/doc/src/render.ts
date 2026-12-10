@@ -162,7 +162,7 @@ export const WORLD_STYLE: Styles = {
 
 const inline = (styles: Styles) =>
   Object.entries(styles)
-    .map(([prop, value]) => `${camelToKebab(prop)}: ${value}`)
+    .map(([prop, value]) => `${prop.startsWith("--") ? prop : camelToKebab(prop)}: ${value}`)
     .join("; ");
 
 /** A font-family list with `fallback` families after the first, so glyphs the first lacks come from them. */
@@ -182,7 +182,9 @@ function nodeMarkup(
 ): string {
   const node = doc.node(id);
   if (!node) return "";
-  const style = { ...renderStyle(node), ...(overrides[id] ?? {}) };
+  const scoped = node.themeMode ? doc.tokenDeclarations(node.themeMode) : null;
+  const activeTokens = scoped ?? tokens;
+  const style = { ...renderStyle(node), ...(scoped ?? {}), ...(overrides[id] ?? {}) };
   if (style.fontFamily && fallback.length) style.fontFamily = withFallback(style.fontFamily, fallback);
   const attrs = `data-node-id="${escapeAttr(id)}" style="${escapeAttr(inline(style))}"`;
   if (node.type === "svg") return `<div class="straye-svg" ${attrs}>${sanitizeSvg(node.svg ?? "")}</div>`;
@@ -191,9 +193,9 @@ function nodeMarkup(
     const body = node.text ? runsCanvasHtml(nodeRuns(node), (family) => withFallback(family, fallback)) : "​";
     return `<div ${attrs}>${body}</div>`;
   }
-  return `<div ${attrs}>${preserves3d(node) ? "" : fillLayersMarkup(node, tokens) + embedLayerMarkup(node)}${doc
+  return `<div ${attrs}>${preserves3d(node) ? "" : fillLayersMarkup(node, activeTokens) + embedLayerMarkup(node)}${doc
     .childIds(id)
-    .map((child) => nodeMarkup(doc, child, overrides, fallback, tokens))
+    .map((child) => nodeMarkup(doc, child, overrides, fallback, activeTokens))
     .join("")}</div>`;
 }
 

@@ -4,7 +4,7 @@ import { type CanvasDoc, readNode, type YNode } from "./doc";
 import { pageMap } from "./page-meta";
 import { PROTOTYPE_KEYS } from "./prototype-model";
 import { applyRuns, nodeRuns, splitEnd, yTextFrom } from "./rich-text";
-import type { LibraryCopy, NodeData, Page, Token } from "./types";
+import type { LibraryCopy, NodeData, Page, TextStyleDef, Token } from "./types";
 
 // A version of a file as plain data: what the room writes to R2 for version history, what the editor previews,
 // and what a restore brings back. Plain JSON rather than a Yjs update, so a snapshot carries no edit history and
@@ -20,6 +20,8 @@ export type Snapshot = {
   libraries?: LibraryCopy[];
   /** The shared keyframes (keyframes.ts). Absent when the file has none, and in snapshots from before animation. */
   keyframes?: { name: string; css: string }[];
+  /** Saved reusable text styles (doc.ts textStylesMap). Absent when none. */
+  textStyles?: TextStyleDef[];
 };
 
 export function toSnapshot(doc: CanvasDoc): Snapshot {
@@ -28,6 +30,8 @@ export function toSnapshot(doc: CanvasDoc): Snapshot {
   if (libraries.length) snapshot.libraries = structuredClone(libraries);
   const keyframes = doc.keyframes();
   if (keyframes.length) snapshot.keyframes = keyframes;
+  const textStyles = doc.textStyles();
+  if (textStyles.length) snapshot.textStyles = textStyles;
   return snapshot;
 }
 
@@ -65,6 +69,8 @@ export function snapshotBytes(doc: CanvasDoc): Uint8Array {
   if (doc.librariesMap.size) write(`,"libraries":${JSON.stringify(Array.from(doc.librariesMap.values()))}`);
   const keyframes = doc.keyframes();
   if (keyframes.length) write(`,"keyframes":${JSON.stringify(keyframes)}`);
+  const textStyles = doc.textStyles();
+  if (textStyles.length) write(`,"textStyles":${JSON.stringify(textStyles)}`);
   write("}");
   flush();
   const out = new Uint8Array(total);
@@ -112,6 +118,8 @@ export function nodeMap(node: NodeData): YNode {
   if (lastBlock) map.set("lastBlock", { ...lastBlock });
   if (node.svg !== undefined) map.set("svg", node.svg);
   if (node.slotOf !== undefined) map.set("slotOf", node.slotOf);
+  if (node.textStyle !== undefined) map.set("textStyle", node.textStyle);
+  if (node.themeMode !== undefined) map.set("themeMode", node.themeMode);
   map.set("locked", node.locked);
   map.set("hidden", node.hidden);
   for (const key of OBJECT_KEYS) {
@@ -147,6 +155,7 @@ const OBJECT_KEYS = [
   "componentSet",
   "slot",
   "boolean",
+  "vector",
   "shader",
   "video",
   "embed",
@@ -182,6 +191,8 @@ export function docFromSnapshot(snapshot: Snapshot): Y.Doc {
     for (const copy of snapshot.libraries ?? []) libraries.set(copy.fileId, structuredClone(copy));
     const keyframes = ydoc.getMap("keyframes");
     for (const entry of snapshot.keyframes ?? []) keyframes.set(entry.name, { css: entry.css });
+    const textStyles = ydoc.getMap("textStyles");
+    for (const entry of snapshot.textStyles ?? []) textStyles.set(entry.name, { ...entry.styles });
   });
   return ydoc;
 }
@@ -239,7 +250,7 @@ export function restoreSnapshot(doc: CanvasDoc, snapshot: Snapshot): void {
         if (lastBlock) current.set("lastBlock", { ...lastBlock });
         else current.delete("lastBlock");
       }
-      for (const key of ["svg", "slotOf"] as const) {
+      for (const key of ["svg", "slotOf", "textStyle", "themeMode"] as const) {
         if (now[key] === node[key]) continue;
         if (node[key] === undefined) current.delete(key);
         else current.set(key, node[key]);
@@ -326,5 +337,10 @@ export function restoreSnapshot(doc: CanvasDoc, snapshot: Snapshot): void {
     for (const name of Array.from(doc.keyframesMap.keys())) if (!keyframes.has(name)) doc.keyframesMap.delete(name);
     for (const [name, css] of keyframes)
       if (doc.keyframesMap.get(name)?.css !== css) doc.keyframesMap.set(name, { css });
+
+    const textStyles = new Map((snapshot.textStyles ?? []).map((entry) => [entry.name, entry.styles]));
+    for (const name of Array.from(doc.textStylesMap.keys())) if (!textStyles.has(name)) doc.textStylesMap.delete(name);
+    for (const [name, styles] of textStyles)
+      if (!same(doc.textStylesMap.get(name), styles)) doc.textStylesMap.set(name, { ...styles });
   });
 }

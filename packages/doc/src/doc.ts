@@ -96,6 +96,7 @@ import {
   setSvgPathD,
   svgPaths,
   svgRootAttrs,
+  svgViewBox,
   viewBoxFit,
 } from "./svg-markup";
 import {
@@ -133,11 +134,20 @@ import {
   type SlotDef,
   type StyleInput,
   type Styles,
+  TEXT_STYLE_PROPS,
+  type TextStyleDef,
   type ThemeMode,
   TOKEN_TYPES,
   type Token,
   type TokenType,
 } from "./types";
+import {
+  cloneVectorNetwork,
+  compileVectorNetwork,
+  translateVectorNetwork,
+  type VectorNetwork,
+  vectorNetworkBounds,
+} from "./vector-network";
 import { copyVideoFill, type VideoFill } from "./video";
 
 // The document model: one Yjs doc per file (see PLAN.md).
@@ -209,6 +219,7 @@ export class CanvasDoc {
   readonly pagesArray: Y.Array<Y.Map<string>>;
   readonly nodesMap: Y.Map<YNode>;
   readonly tokensMap: Y.Map<TokenValue>;
+  readonly textStylesMap: Y.Map<Styles>;
   readonly librariesMap: Y.Map<LibraryCopy>;
   /** Shared keyframes by name (keyframes.ts). On the shell with per-page rooms, so every page plays the same ones. */
   readonly keyframesMap: Y.Map<KeyframesEntry>;
@@ -264,6 +275,7 @@ export class CanvasDoc {
     this.pagesArray = shared.getArray("pages");
     this.nodesMap = ydoc.getMap("nodes");
     this.tokensMap = shared.getMap("tokens");
+    this.textStylesMap = shared.getMap("textStyles");
     this.librariesMap = shared.getMap("libraries");
     this.keyframesMap = shared.getMap("keyframes");
     this.origin = options.origin ?? null;
@@ -815,6 +827,8 @@ export class CanvasDoc {
       if (last) map.set("lastBlock", { ...last });
     }
     if (spec.svg !== undefined) map.set("svg", spec.svg);
+    if (spec.vector !== undefined) map.set("vector", cloneVectorNetwork(spec.vector));
+    if (spec.textStyle?.trim()) map.set("textStyle", spec.textStyle.trim());
     map.set("locked", !!spec.locked);
     map.set("hidden", !!spec.hidden);
     if (slotOf !== undefined) map.set("slotOf", slotOf);
@@ -830,6 +844,7 @@ export class CanvasDoc {
         "guides",
         spec.guides.map((guide) => ({ ...guide })),
       );
+    if (spec.themeMode === "light" || spec.themeMode === "dark") map.set("themeMode", spec.themeMode);
     if (spec.exports?.length)
       map.set(
         "exports",
@@ -1761,6 +1776,20 @@ export class CanvasDoc {
     });
   }
 
+  /** Overrides token resolution mode for one or more frames (`null` inherits the page mode). */
+  setThemeMode(ids: string | string[], mode: ThemeMode | null): void {
+    const list = Array.isArray(ids) ? ids : [ids];
+    this.transact(() => {
+      for (const id of list) {
+        if (isVirtualId(id)) continue;
+        const map = this.nodeY(id);
+        if (map.get("type") !== "frame") continue;
+        if (mode === "light" || mode === "dark") map.set("themeMode", mode);
+        else map.delete("themeMode");
+      }
+    });
+  }
+
   /** A layer's export settings, replaced as a list (an empty list removes them). */
   setExports(ids: string[], settings: ExportSetting[]): void {
     this.transact(() => {
@@ -2052,6 +2081,69 @@ export class CanvasDoc {
     );
   }
 
+  /** Creates a VectorNetwork SVG node placed at its compiled bounds with coordinates localized to (0, 0). */
+  createVectorNetwork(
+    network: VectorNetwork,
+    placement: Placement,
+    options: { name?: string; placed?: boolean } = {},
+  ): string {
+    const { svg, box } = compileVectorNetwork(network);
+    const local = translateVectorNetwork(network, -box.x, -box.y);
+    const styles: StyleInput = { width: box.width, height: box.height };
+    if (options.placed !== false) {
+      styles.left = box.x;
+      styles.top = box.y;
+      if (placement.parentId) styles.position = "absolute";
+    }
+    return this.createNode({ type: "svg", name: options.name ?? "Vector", svg, vector: local, styles }, placement);
+  }
+
+  /**
+   * Updates a VectorNetwork node and recompiles its SVG markup. When `refit` is false (mid-drag), preserves the
+   * current viewBox and node frame; otherwise refits the box without shifting world coordinates.
+   */
+  setVectorNetwork(id: string, network: VectorNetwork, options: { refit?: boolean } = {}): void {
+    this.transact(() => {
+      const node = this.requireNode(id);
+      if (node.type !== "svg") throw new Error("Only SVG nodes have vector networks.");
+      const previous = (node.svg ? svgViewBox(node.svg) : null) ?? {
+        x: 0,
+        y: 0,
+        width: px(node.styles.width) ?? 100,
+        height: px(node.styles.height) ?? 100,
+      };
+      const bounds = options.refit === false || !network.vertices.length ? null : vectorNetworkBounds(network);
+      if (!bounds) {
+        const { svg } = compileVectorNetwork(network, { viewBox: previous });
+        this.setSvg(id, svg);
+        if (!isVirtualId(id)) this.nodeY(id).set("vector", cloneVectorNetwork(network));
+        return;
+      }
+      const fittedBox = padBox(bounds);
+      const local = translateVectorNetwork(network, -fittedBox.x, -fittedBox.y);
+      const { svg } = compileVectorNetwork(local, {
+        box: { x: 0, y: 0, width: fittedBox.width, height: fittedBox.height },
+      });
+      const width = px(node.styles.width) ?? previous.width;
+      const height = px(node.styles.height) ?? previous.height;
+      const { sx, sy, tx, ty } = viewBoxFit(
+        previous,
+        width,
+        height,
+        node.svg ? svgRootAttrs(node.svg).preserveAspectRatio : undefined,
+      );
+      this.setSvg(id, svg);
+      if (!isVirtualId(id)) this.nodeY(id).set("vector", local);
+      const styles: StyleInput = { width: fittedBox.width * sx, height: fittedBox.height * sy };
+      const placed = node.parentId === null || node.styles.position === "absolute";
+      if (placed) {
+        styles.left = (px(node.styles.left) ?? 0) + tx + (fittedBox.x - previous.x) * sx;
+        styles.top = (px(node.styles.top) ?? 0) + ty + (fittedBox.y - previous.y) * sy;
+      }
+      this.updateStyles(id, styles);
+    });
+  }
+
   /** Refits a simple SVG's box to its paths (see setPathData), after edits made with `refit: false`. */
   refitPaths(id: string): void {
     const node = this.requireNode(id);
@@ -2068,6 +2160,7 @@ export class CanvasDoc {
       const node = this.requireNode(id);
       if (node.type !== "svg" || node.svg === undefined) throw new Error("Only SVG nodes have paths.");
       const markup = setSvgPathD(node.svg, index, d);
+      if (!isVirtualId(id)) this.nodeY(id).delete("vector");
       // Mid-drag the box stays put (the path may poke out); the drop refits once.
       const fitted = options.refit === false ? null : refitSvg(markup);
       if (!fitted?.previous) {
@@ -2180,11 +2273,14 @@ export class CanvasDoc {
     if (node.text !== undefined) spec.text = node.text;
     if (node.runs) spec.runs = structuredClone(node.runs);
     if (node.svg !== undefined) spec.svg = node.svg;
+    if (node.vector !== undefined) spec.vector = cloneVectorNetwork(node.vector);
+    if (node.textStyle !== undefined) spec.textStyle = node.textStyle;
     if (node.locked) spec.locked = true;
     if (node.hidden) spec.hidden = true;
     if (node.constraints) spec.constraints = { ...node.constraints };
     if (node.breakpointFrom !== undefined && !node.source) spec.breakpointFrom = node.breakpointFrom;
     if (node.guides?.length) spec.guides = node.guides.map((guide) => ({ ...guide }));
+    if (node.themeMode) spec.themeMode = node.themeMode;
     if (node.exports?.length) spec.exports = node.exports.map((setting) => ({ ...setting }));
     if (node.component) spec.component = structuredClone(node.component);
     if (node.slot && !node.source) spec.slot = { ...node.slot };
@@ -2416,6 +2512,70 @@ export class CanvasDoc {
     );
   }
 
+  /** Saved reusable text styles, sorted by name. */
+  textStyles(): TextStyleDef[] {
+    return Array.from(this.textStylesMap.entries(), ([name, styles]) => ({ name, styles: { ...styles } })).sort(
+      (a, b) => a.name.localeCompare(b.name),
+    );
+  }
+
+  /** Saves or updates a named text style and propagates changes to linked text nodes. */
+  saveTextStyle(name: string, input: StyleInput): string {
+    const clean = name.trim();
+    if (!clean) throw new Error("Text style name is required.");
+    const filtered: StyleInput = {};
+    for (const prop of TEXT_STYLE_PROPS) {
+      if (prop in input) filtered[prop] = input[prop];
+    }
+    const picked = mergeStyles({}, filtered);
+    this.transact(() => {
+      this.textStylesMap.set(clean, picked);
+      const patch = textStylePatch(picked);
+      const linked: string[] = [];
+      for (const [id, map] of this.nodesMap.entries()) {
+        if (map.get("type") === "text" && map.get("textStyle") === clean) linked.push(id);
+      }
+      if (linked.length) this.updateStyles(linked, patch);
+    });
+    return clean;
+  }
+
+  /** Links text nodes to a saved style (applying its typography) or passes `null` to detach. */
+  applyTextStyle(ids: string | string[], name: string | null): void {
+    const list = Array.isArray(ids) ? ids : [ids];
+    this.transact(() => {
+      if (name === null) {
+        for (const id of list) {
+          if (isVirtualId(id)) continue;
+          this.nodeY(id).delete("textStyle");
+        }
+        return;
+      }
+      const saved = this.textStylesMap.get(name);
+      if (!saved) return;
+      const patch = textStylePatch(saved);
+      const targets: string[] = [];
+      for (const id of list) {
+        if (isVirtualId(id)) continue;
+        const map = this.nodeY(id);
+        if (map.get("type") !== "text") continue;
+        map.set("textStyle", name);
+        targets.push(id);
+      }
+      if (targets.length) this.updateStyles(targets, patch);
+    });
+  }
+
+  /** Deletes a saved text style and detaches any text nodes referencing it, preserving their styles. */
+  deleteTextStyle(name: string): void {
+    this.transact(() => {
+      this.textStylesMap.delete(name);
+      for (const [, map] of this.nodesMap.entries()) {
+        if (map.get("textStyle") === name) map.delete("textStyle");
+      }
+    });
+  }
+
   token(name: string): Token | null {
     const value = this.tokensMap.get(cleanTokenName(name));
     return value ? { name: cleanTokenName(name), ...value } : null;
@@ -2565,6 +2725,17 @@ export class CanvasDoc {
       const dark = token.dark.replace(pattern, `var(--${to}`);
       if (light !== token.light || dark !== token.dark) this.tokensMap.set(name, { ...token, light, dark });
     }
+    for (const [name, styles] of Array.from(this.textStylesMap.entries())) {
+      let changed = false;
+      const next: Styles = { ...styles };
+      for (const [prop, css] of Object.entries(styles)) {
+        if (typeof css === "string" && css.includes(`--${from}`)) {
+          next[prop] = css.replace(pattern, `var(--${to}`);
+          changed = true;
+        }
+      }
+      if (changed) this.textStylesMap.set(name, next);
+    }
   }
 
   /** The tokens as CSS custom property declarations for one theme, ready for a style attribute or a rule. */
@@ -2586,6 +2757,12 @@ export class CanvasDoc {
 
 /** Where nodes go, as stored: their parent, page, and the slot key when they fill an instance's slot. */
 type Target = { parentId: string | null; pageId: string; slotOf?: string };
+
+function textStylePatch(styles: Styles): StyleInput {
+  const patch: StyleInput = {};
+  for (const prop of TEXT_STYLE_PROPS) patch[prop] = styles[prop] ?? null;
+  return patch;
+}
 
 /** The ids a detach's specs move rather than copy. */
 function collectMoves(specs: NodeSpec[]): string[] {
@@ -2702,10 +2879,18 @@ export function readNode(id: string, map: YNode): NodeData {
   }
   const svg = map.get("svg");
   if (typeof svg === "string") node.svg = svg;
+  const vector = map.get("vector") as VectorNetwork | undefined;
+  if (vector && typeof vector === "object" && Array.isArray(vector.vertices) && Array.isArray(vector.segments)) {
+    node.vector = cloneVectorNetwork(vector);
+  }
+  const textStyle = map.get("textStyle");
+  if (typeof textStyle === "string" && textStyle) node.textStyle = textStyle;
   const constraints = map.get("constraints") as Constraints | undefined;
   if (constraints && typeof constraints === "object") node.constraints = { ...constraints };
   const guides = map.get("guides") as LayoutGuide[] | undefined;
   if (Array.isArray(guides) && guides.length) node.guides = guides.map((guide) => ({ ...guide }));
+  const themeMode = map.get("themeMode");
+  if (themeMode === "light" || themeMode === "dark") node.themeMode = themeMode;
   const exports = map.get("exports") as ExportSetting[] | undefined;
   if (Array.isArray(exports) && exports.length) node.exports = exports.map((setting) => ({ ...setting }));
   const component = map.get("component") as ComponentDef | undefined;

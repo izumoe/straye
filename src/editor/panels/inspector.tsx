@@ -1,42 +1,60 @@
 import { Menu } from "@base-ui/react/menu";
+import {
+  baseOf,
+  canHaveBreakpoints,
+  DEFAULT_GUIDE,
+  type NodeData,
+  normalizeAnimation,
+  px,
+  readTransform,
+  renameLayer,
+} from "@straye/doc";
 import { cn, Tooltip } from "@straye/ui";
 import { type ReactNode, useDeferredValue, useEffect, useState } from "react";
 import { zoomStep, zoomTo100, zoomToFit, zoomToSelection } from "../actions";
 import { useCollab } from "../collab";
 import { CommentsButton } from "../comments/panel";
-import { CheckIcon, ChevronDown, EyeIcon } from "../icons";
+import { CheckIcon, ChevronDown, EyeIcon, PlusIcon } from "../icons";
 import { InspectPanel } from "../inspect/panel";
 import { useReducedMotion } from "../motion/clock";
 import { usePresence } from "../presence";
 import { PresentTopButton } from "../prototype/inspector-tabs";
 import { PrototypePanel } from "../prototype/panel";
 import { type ToggleSetting, useEditor, usePages, useView } from "../store";
+import { writeTextStyles } from "../text-format";
+import { applyClipPreset, CLIP_PRESETS, hasMask } from "../tools/masks";
 import { AnimationSection } from "./animation-section";
 import { BooleanSection } from "./boolean-section";
 import { BreakpointOverridesSection, BreakpointsSection } from "./breakpoint-sections";
 import { ColorField } from "./color-picker";
 import { ComponentSections } from "./component-sections";
 import { Section } from "./controls";
+import { strokeStyles } from "./css-values";
 import { EmbedSection } from "./embed-section";
 import { ExportSection } from "./export-section";
 import {
   ConstraintsSection,
   FontFeaturesSection,
+  FontVariationsSection,
+  formatFeatures,
+  formatVariations,
   GuidesSection,
   OtherStylesSection,
   TextDecorationSection,
   TextStrokeSection,
+  ThemeModeSection,
 } from "./extra-sections";
 import { FramePresets } from "./frame-presets";
 import { GridItemSection, GridSection } from "./grid-sections";
-import { BlendingSection, FlexSection, LayoutSection, RadiusSection } from "./layout-sections";
+import { AppearanceSection, FlexSection, LayoutSection } from "./layout-sections";
+import { MaskSection } from "./mask-section";
 import {
+  addEffectToSelection,
   BorderSection,
+  EffectsSection,
   FillSection,
-  FiltersSection,
-  InnerShadowSection,
+  getEffectsState,
   OutlineSection,
-  ShadowsSection,
 } from "./paint-sections";
 import { PresenceAvatars } from "./people";
 import { RightTabs } from "./right-tabs";
@@ -91,82 +109,330 @@ export function Inspector() {
   );
 }
 
+function SelectionTitle({ nodes, readOnly }: { nodes: NodeData[]; readOnly: boolean }) {
+  const store = useEditor();
+  const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
+  const single = nodes.length === 1 ? nodes[0] : undefined;
+  const canRename = Boolean(single && !readOnly && !single.source);
+  const isEditing = Boolean(single && editing?.id === single.id);
+
+  const commit = () => {
+    if (!single || !editing || editing.id !== single.id) return;
+    const trimmed = editing.draft.trim();
+    if (trimmed && trimmed !== single.name) {
+      store.checkpoint();
+      store.edit((doc) => renameLayer(doc, single.id, trimmed));
+      store.checkpoint();
+    }
+    setEditing(null);
+  };
+
+  return (
+    <div className="flex h-10 shrink-0 items-center px-3.5 shadow-[inset_0_-1px_0_var(--color-border)]">
+      {isEditing && single && editing ? (
+        <input
+          ref={(el) => {
+            if (!el || el.dataset.ready) return;
+            el.dataset.ready = "1";
+            el.focus();
+            el.select();
+          }}
+          aria-label="Layer name"
+          value={editing.draft}
+          onChange={(event) => setEditing({ id: single.id, draft: event.target.value })}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commit();
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              setEditing(null);
+            }
+          }}
+          className="h-7 w-full rounded-[8px] bg-field px-2 text-[13px] leading-4 font-semibold tracking-[-0.01em] text-text shadow-[0_0_0_1px_var(--color-accent),0_0_0_3px_var(--color-accent-tint)] outline-none"
+        />
+      ) : single && canRename ? (
+        <button
+          type="button"
+          title="Click to rename"
+          onClick={() => setEditing({ id: single.id, draft: single.name })}
+          className="-mx-1.5 flex h-7 min-w-0 flex-1 items-center rounded-[7px] px-1.5 text-left text-[13px] leading-4 font-semibold tracking-[-0.01em] text-text transition-colors hover:bg-tray"
+        >
+          <span className="truncate">{single.name}</span>
+        </button>
+      ) : (
+        <span className="truncate text-[13px] leading-4 font-semibold tracking-[-0.01em] text-text">
+          {single ? single.name : `${nodes.length} layers`}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function hasValues(record: Record<string, unknown> | undefined): boolean {
+  return Boolean(record && Object.values(record).some((v) => v !== undefined && v !== null && v !== "" && v !== false));
+}
+
 function NodeSections() {
   const store = useEditor();
   const selection = useInspectedSelection();
+  const readOnly = useView((view) => view.readOnly);
   useView((view) => view.docTick);
-  const nodes = selection.map((id) => store.node(id)).filter((node) => !!node);
-  const text = nodes.every((node) => node?.type === "text");
+  const [revealed, setRevealed] = useState<{ key: string; items: string[] }>({ key: "", items: [] });
+
+  const nodes = selection.map((id) => store.node(id)).filter((node): node is NodeData => !!node);
+  if (!nodes.length) return null;
+
+  const selKey = selection.join(",");
+  const isRevealed = (id: string) => revealed.key === selKey && revealed.items.includes(id);
+  const reveal = (id: string) =>
+    setRevealed((prev) => ({
+      key: selKey,
+      items: prev.key === selKey ? (prev.items.includes(id) ? prev.items : [...prev.items, id]) : [id],
+    }));
+  const isShown = (id: string, active: boolean) => active || isRevealed(id);
+
+  const allFrames = nodes.every((node) => node.type === "frame");
   // Layers inside an instance take overrides of their styles only: constraints, guides and export settings are
   // the main's.
-  const inInstance = nodes.some((node) => node?.source);
+  const inInstance = nodes.some((node) => node.source);
   // A frame keeping nested layers 3D can't have what would flatten them (Figma's rule, @straye/doc transform.ts).
   const preserve = allPreserve(nodes);
+  const { text, allBoxy, canShadow, canInner, hasDrop, hasInner, hasFilters, hasAnyEffect } = getEffectsState(
+    nodes,
+    preserve,
+  );
+
+  const single = nodes.length === 1 ? nodes[0] : undefined;
+  const top = single ? store.path(single.id)[0] : undefined;
+  const topRaw = top ? store.doc.rawNode(top) : null;
+  const canBreakpoints = Boolean(
+    single && top === single.id && topRaw && (topRaw.breakpoint || canHaveBreakpoints(topRaw)),
+  );
+  const hasBreakpoints = Boolean(single && top && (topRaw?.breakpoint || store.isResponsive(top)));
+
+  const hasTransform = nodes.some(
+    (node) => Object.keys(readTransform(node)).some((key) => key !== "rotate") || Boolean(node.styles.transform),
+  );
+  const hasScene = allFrames && nodes.some((node) => Object.keys(node.scene3d ?? {}).length > 0);
+  const hasAnimation = nodes.some((node) => (node.animation?.length ?? 0) > 0);
+  const hasOutline =
+    !preserve &&
+    !text &&
+    allBoxy &&
+    nodes.some((node) =>
+      Boolean(node.styles.outline || node.styles.outlineWidth || node.styles.outlineStyle || node.styles.outlineColor),
+    );
+  const hasTextDecoration =
+    !preserve &&
+    text &&
+    nodes.some((node) => {
+      const line = node.styles.textDecorationLine ?? node.styles.textDecoration ?? "";
+      if (line !== "" && line !== "none") return true;
+      return node.runs?.some((run) => {
+        const runLine = run.styles?.textDecorationLine ?? "";
+        return runLine !== "" && runLine !== "none";
+      });
+    });
+  const hasTextStroke = !preserve && text && nodes.some((node) => Boolean(px(node.styles.WebkitTextStrokeWidth)));
+  const hasFontFeatures = text && nodes.some((node) => Boolean(node.styles.fontFeatureSettings));
+  const hasFontVariations = text && nodes.some((node) => Boolean(node.styles.fontVariationSettings));
+  const hasGuides = !inInstance && single?.type === "frame" && (single.guides?.length ?? 0) > 0;
+  const hasThemeMode = allFrames && nodes.some((node) => Boolean(node.themeMode));
+  const hasSemantics = nodes.some((node) => hasValues(node.semantics));
+  const canSeo = single?.parentId === null && single?.type === "frame";
+  const seoFrame = canSeo && single ? (store.node(baseOf(store.doc, single.id)) ?? single) : null;
+  const hasSeo = Boolean(seoFrame && hasValues(seoFrame.seo));
+  const nodeHasMask = !preserve && hasMask(nodes);
+
+  const moreItems: { id: string; label: string; onSelect: () => void }[] = [];
+  if (hasAnyEffect && !readOnly) {
+    if (canShadow && !preserve && !hasDrop)
+      moreItems.push({
+        id: "fx-drop",
+        label: "Drop shadow",
+        onSelect: () => addEffectToSelection(store, nodes, "drop"),
+      });
+    if (canInner && !preserve && !hasInner)
+      moreItems.push({
+        id: "fx-inner",
+        label: "Inner shadow",
+        onSelect: () => addEffectToSelection(store, nodes, "inner"),
+      });
+    if (!preserve && !hasFilters)
+      moreItems.push({
+        id: "fx-filter",
+        label: "Blur / Filters",
+        onSelect: () => addEffectToSelection(store, nodes, "filter"),
+      });
+  }
+  if (!preserve && !readOnly && !isShown("mask", nodeHasMask))
+    moreItems.push({
+      id: "mask",
+      label: "Mask",
+      onSelect: () => applyClipPreset(store, CLIP_PRESETS[0].value),
+    });
+  if (!preserve && !text && allBoxy && !readOnly && !isShown("outline", hasOutline))
+    moreItems.push({
+      id: "outline",
+      label: "Outline",
+      onSelect: () =>
+        store.edit((doc) =>
+          doc.updateStyles(
+            selection,
+            strokeStyles("outline", { width: 1, style: "solid", color: "#000000", offset: 0 }),
+          ),
+        ),
+    });
+  if (!preserve && text && !readOnly && !isShown("textDecoration", hasTextDecoration))
+    moreItems.push({
+      id: "textDecoration",
+      label: "Text decoration",
+      onSelect: () => writeTextStyles(store, selection, { textDecorationLine: "underline", textDecoration: null }),
+    });
+  if (!preserve && text && !readOnly && !isShown("textStroke", hasTextStroke))
+    moreItems.push({
+      id: "textStroke",
+      label: "Text stroke",
+      onSelect: () =>
+        store.edit((doc) =>
+          doc.updateStyles(selection, {
+            WebkitTextStrokeWidth: 1,
+            WebkitTextStrokeColor: "#000000",
+            WebkitTextStroke: null,
+          }),
+        ),
+    });
+  if (text && !readOnly && !isShown("fontFeatures", hasFontFeatures))
+    moreItems.push({
+      id: "fontFeatures",
+      label: "Font features",
+      onSelect: () =>
+        store.edit((doc) =>
+          doc.updateStyles(selection, { fontFeatureSettings: formatFeatures(new Map([["tnum", true]])) }),
+        ),
+    });
+  if (text && !readOnly && !isShown("fontVariations", hasFontVariations))
+    moreItems.push({
+      id: "fontVariations",
+      label: "Variable font axes",
+      onSelect: () =>
+        store.edit((doc) =>
+          doc.updateStyles(selection, { fontVariationSettings: formatVariations(new Map([["wght", 400]])) }),
+        ),
+    });
+  if (!readOnly && !isShown("transform", hasTransform))
+    moreItems.push({ id: "transform", label: "3D transform", onSelect: () => reveal("transform") });
+  if (allFrames && !readOnly && !isShown("scene", hasScene))
+    moreItems.push({ id: "scene", label: "3D scene", onSelect: () => reveal("scene") });
+  if (!readOnly && !isShown("animation", hasAnimation))
+    moreItems.push({
+      id: "animation",
+      label: "Animation",
+      onSelect: () => {
+        store.edit((doc) => doc.setAnimation(selection, [normalizeAnimation({ name: "fade" })]));
+        reveal("animation");
+      },
+    });
+  if (!inInstance && single?.type === "frame" && !readOnly && !isShown("guides", hasGuides))
+    moreItems.push({
+      id: "guides",
+      label: "Layout guides",
+      onSelect: () => {
+        if (!store.view.settings.layoutGuides) store.setSettings({ layoutGuides: true });
+        store.edit((doc) => doc.setGuides(single.id, [DEFAULT_GUIDE]));
+      },
+    });
+  if (allFrames && !readOnly && !isShown("themeMode", hasThemeMode))
+    moreItems.push({ id: "themeMode", label: "Theme mode", onSelect: () => reveal("themeMode") });
+  if (canBreakpoints && !isShown("breakpoints", hasBreakpoints))
+    moreItems.push({ id: "breakpoints", label: "Breakpoints", onSelect: () => reveal("breakpoints") });
+  if (!isShown("semantics", hasSemantics))
+    moreItems.push({ id: "semantics", label: "HTML & Accessibility", onSelect: () => reveal("semantics") });
+  if (canSeo && !isShown("seo", hasSeo))
+    moreItems.push({ id: "seo", label: "Page SEO", onSelect: () => reveal("seo") });
+  if (nodes.length === 1 && !isShown("video", false))
+    moreItems.push({ id: "video", label: "Video export", onSelect: () => reveal("video") });
+
   return (
     <>
+      <SelectionTitle nodes={nodes} readOnly={readOnly} />
       <ComponentSections />
-      <BreakpointsSection />
       <BreakpointOverridesSection />
       <LayoutSection />
-      <TransformSection />
-      <SceneSection />
-      <AnimationSection />
-      <Conflicted on={preserve}>
-        <EmbedSection />
-      </Conflicted>
       <GridItemSection />
+      {!text && (
+        <>
+          <FlexSection />
+          <GridSection />
+        </>
+      )}
       {!inInstance && <ConstraintsSection />}
       {!inInstance && <BooleanSection />}
-      {text ? (
+      {text && (
         <>
           <TextSection />
           <LinkSection />
           <FormattingSection />
-          <FontFeaturesSection />
-        </>
-      ) : (
-        <>
-          <FlexSection />
-          <GridSection />
-          <RadiusSection />
         </>
       )}
-      <SemanticsSection />
-      <Conflicted on={preserve}>
-        <BlendingSection />
-      </Conflicted>
+      <AppearanceSection preserve={preserve} />
       <SvgPaintSection />
       {preserve ? (
         <HiddenByPreserve />
       ) : (
         <>
           <FillSection />
-          {text ? (
-            <>
-              <TextDecorationSection />
-              <TextStrokeSection />
-            </>
-          ) : (
-            <>
-              <OutlineSection />
-              <BorderSection />
-            </>
-          )}
-          <ShadowsSection />
-          {!text && <InnerShadowSection />}
+          {!text && <BorderSection />}
         </>
       )}
-      <Conflicted on={preserve}>
-        <FiltersSection />
-      </Conflicted>
+      <EffectsSection preserve={preserve} />
+      {!preserve && isShown("mask", nodeHasMask) && <MaskSection />}
       <SelectionColorsSection />
-      <OtherStylesSection />
-      {!inInstance && <GuidesSection />}
-      {!inInstance && <ExportSection />}
-      <PageSeoSection />
       <Conflicted on={preserve}>
-        <VideoSection />
+        <EmbedSection />
       </Conflicted>
+      <OtherStylesSection />
+      {!preserve && !text && isShown("outline", hasOutline) && <OutlineSection />}
+      {!preserve && text && isShown("textDecoration", hasTextDecoration) && <TextDecorationSection />}
+      {!preserve && text && isShown("textStroke", hasTextStroke) && <TextStrokeSection />}
+      {text && isShown("fontFeatures", hasFontFeatures) && <FontFeaturesSection />}
+      {text && isShown("fontVariations", hasFontVariations) && <FontVariationsSection />}
+      {isShown("transform", hasTransform) && <TransformSection defaultOpen={isRevealed("transform")} />}
+      {isShown("scene", hasScene) && <SceneSection defaultOpen={isRevealed("scene")} />}
+      {isShown("animation", hasAnimation) && <AnimationSection />}
+      {!inInstance && isShown("guides", hasGuides) && <GuidesSection />}
+      {allFrames && isShown("themeMode", hasThemeMode) && <ThemeModeSection />}
+      {isShown("breakpoints", hasBreakpoints) && <BreakpointsSection />}
+      {isShown("semantics", hasSemantics) && <SemanticsSection />}
+      {isShown("seo", hasSeo) && <PageSeoSection />}
+      {isShown("video", false) && (
+        <Conflicted on={preserve}>
+          <VideoSection />
+        </Conflicted>
+      )}
+      {moreItems.length > 0 && (
+        <Menu.Root>
+          <Menu.Trigger className="flex h-10 w-full shrink-0 items-center justify-between px-3.5 text-left text-[12.5px] leading-4 tracking-[-0.01em] text-text-2 shadow-[inset_0_-1px_0_var(--color-border)] hover:text-text data-[popup-open]:text-text">
+            More properties
+            <PlusIcon size={13} />
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner side="bottom" align="end" sideOffset={4} className="z-50 outline-none">
+              <Menu.Popup className="w-[216px] rounded-[14px] bg-card p-[5px] shadow-popup outline-none">
+                {moreItems.map((item) => (
+                  <Menu.Item key={item.id} className={cn(rowClass, "pl-2")} onClick={item.onSelect}>
+                    {item.label}
+                  </Menu.Item>
+                ))}
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
+      )}
+      {!inInstance && <ExportSection />}
     </>
   );
 }
@@ -339,7 +605,7 @@ function ZoomMenu() {
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={6} className="z-50 outline-none">
-          <Menu.Popup className="w-[248px] rounded-[14px] bg-card p-[5px] shadow-[0_0_0_1px_var(--color-line-soft),0_1px_2px_rgb(14_18_27/0.06),0_12px_32px_-10px_rgb(14_18_27/0.22)] outline-none dark:shadow-popup">
+          <Menu.Popup className="w-[248px] rounded-[14px] bg-card p-[5px] shadow-popup outline-none">
             <MenuRow shortcut="Ctrl =" onClick={() => zoomStep(store, 1)}>
               Zoom in
             </MenuRow>

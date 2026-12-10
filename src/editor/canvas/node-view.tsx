@@ -30,7 +30,7 @@ import { MotionClock } from "../motion/motion-clock";
 import { MotionPrototype, useAnimationTriggers } from "../motion/triggers";
 import { type Peer, usePresenceValue } from "../presence";
 import { ShaderLayer } from "../shaders/layer";
-import { contains, type EditorStore, useChildIds, useEditor, useNode, useViewField } from "../store";
+import { contains, type EditorStore, useChildIds, useEditor, useNode, useTokens, useViewField } from "../store";
 import { VideoLayer } from "../video-fill/layer";
 import { BoardPictures } from "./bitmaps";
 import { BITMAP_BELOW_ZOOM, type BoardPlan, planBoards } from "./board-plan";
@@ -66,6 +66,13 @@ export const NodeView = memo(function NodeView({ id }: { id: string }) {
   const node = useNode(id);
   const childIds = useChildIds(id);
   const editing = useViewField("editingText", (editingText) => editingText === id);
+  const tokens = useTokens();
+  const tokenVars = useMemo(() => {
+    if (!node?.themeMode) return null;
+    const out: Record<string, string> = {};
+    for (const token of tokens) out[`--${token.name}`] = node.themeMode === "dark" ? token.dark : token.light;
+    return out;
+  }, [node?.themeMode, tokens]);
   const ref = useRef<HTMLElement | null>(null);
 
   const register = useCallback(
@@ -88,6 +95,7 @@ export const NodeView = memo(function NodeView({ id }: { id: string }) {
 
   if (!node) return null;
   const style = renderStyle(node);
+  if (tokenVars) Object.assign(style, tokenVars);
 
   if (node.type === "svg" && node.boolean) {
     // A boolean group draws its result. Its children are laid out (so they can be picked, hovered and outlined

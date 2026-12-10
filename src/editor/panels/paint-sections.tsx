@@ -1,3 +1,4 @@
+import { Menu } from "@base-ui/react/menu";
 import { Popover } from "@base-ui/react/popover";
 import { type CanvasDoc, type NodeData, newShaderFill, px, type ShaderFill, type VideoFill } from "@straye/doc";
 import { useRef, useState } from "react";
@@ -5,6 +6,7 @@ import { formatColor, parseColor } from "../color";
 import { CornersIcon, MinusIcon, PlusIcon, TokensIcon } from "../icons";
 import { withShaderLibrary } from "../shaders/library";
 import { ShaderRow } from "../shaders/shader-editor";
+import type { EditorStore } from "../store";
 import { useVideoPicker, VideoRow } from "../video-fill/video-row";
 import { ColorField, useResolve } from "./color-picker";
 import { EmptySection, IconAction, NumberField, Row, Section, Seg, SelectField } from "./controls";
@@ -27,9 +29,10 @@ import {
   strokeStyles,
 } from "./css-values";
 import { moveItem, useReorder } from "./reorder";
+import { Conflicted } from "./transform-section";
 import { common, useSelection } from "./use-selection";
 
-const boxy = (node: NodeData) => node.type === "frame" || node.type === "rectangle" || node.type === "svg";
+export const isBoxy = (node: NodeData) => node.type === "frame" || node.type === "rectangle" || node.type === "svg";
 
 // ---- Fill ----
 
@@ -58,7 +61,7 @@ export function FillSection() {
       </Section>
     );
   }
-  if (!nodes.every(boxy)) return null;
+  if (!nodes.every(isBoxy)) return null;
 
   const first = nodes[0] as NodeData;
   const solid = common(nodes, (node) => node.styles.backgroundColor ?? "");
@@ -569,7 +572,7 @@ function GradientRow({
     >
       <Popover.Trigger
         disabled={disabled}
-        className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-tray pr-2 pl-1.5 text-left dark:bg-[#222226]"
+        className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-field pr-2 pl-1.5 text-left"
       >
         <span
           className="size-4 shrink-0 rounded-[4px] shadow-[inset_0_0_0_1px_var(--color-line)]"
@@ -653,7 +656,7 @@ function GradientRow({
             ))}
             <button
               type="button"
-              className="flex h-7 items-center justify-center gap-1.5 rounded-[8px] bg-tray text-xs leading-4 text-text hover:bg-hover dark:bg-[#222226]"
+              className="flex h-7 items-center justify-center gap-1.5 rounded-[8px] bg-field text-xs leading-4 text-text hover:bg-hover"
               onClick={() => {
                 const last = gradient.stops[gradient.stops.length - 1];
                 onChange({ ...gradient, stops: [...gradient.stops, { color: last?.color ?? "#000000", at: 100 }] });
@@ -688,7 +691,7 @@ function ImageRow({
         disabled={disabled}
         title="Replace image"
         onClick={onReplace}
-        className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-tray pr-2 pl-1.5 text-left dark:bg-[#222226]"
+        className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-field pr-2 pl-1.5 text-left"
       >
         <span
           className="size-4 shrink-0 rounded-[4px] bg-cover bg-center shadow-[inset_0_0_0_1px_var(--color-line)]"
@@ -727,7 +730,7 @@ function borderSides(styles: Record<string, string>, fallback: number): number[]
 function StrokeSection({ kind }: { kind: "outline" | "border" }) {
   const { nodes, readOnly, set } = useSelection();
   const [sidesOpen, setSidesOpen] = useState(false);
-  if (!nodes.length || !nodes.every(boxy)) return null;
+  if (!nodes.length || !nodes.every(isBoxy)) return null;
   const title = kind === "outline" ? "Outline" : "Border";
   const strokes = nodes.map((node) => readStroke(node.styles, kind));
   const stroke = strokes[0] ?? null;
@@ -857,8 +860,8 @@ function ShadowSection({ inner }: { inner: boolean }) {
   const reorder = useReorder();
   if (!nodes.length) return null;
   const text = nodes.every((node) => node.type === "text");
-  if (inner && !nodes.every(boxy)) return null;
-  if (!text && !nodes.every(boxy)) return null;
+  if (inner && !nodes.every(isBoxy)) return null;
+  if (!text && !nodes.every(isBoxy)) return null;
   const prop = text ? "textShadow" : "boxShadow";
   const raw = common(nodes, (node) => node.styles[prop] ?? "");
   const title = inner ? "Inner shadow" : "Shadow";
@@ -879,7 +882,7 @@ function ShadowSection({ inner }: { inner: boolean }) {
       ...mine,
       { inset: inner, x: 0, y: inner ? 2 : 4, blur: inner ? 4 : 12, spread: 0, color: "rgb(0 0 0 / 0.15)" },
     ]);
-  if (!mine.length) return <EmptySection label={title} onAdd={add} disabled={readOnly} />;
+  if (!mine.length) return null;
   return (
     <Section
       title={title}
@@ -946,12 +949,131 @@ function ShadowSection({ inner }: { inner: boolean }) {
   );
 }
 
-export const ShadowsSection = () => <ShadowSection inner={false} />;
-export const InnerShadowSection = () => <ShadowSection inner />;
+export function addEffectToSelection(store: EditorStore, nodes: NodeData[], kind: "drop" | "inner" | "filter") {
+  store.edit((doc) => {
+    if (kind === "filter") {
+      for (const node of nodes) {
+        const current = parseFilters(node.styles.filter ?? "");
+        doc.updateStyles(node.id, {
+          filter: formatFilters([...current, { kind: "blur", amount: FILTERS.blur.initial }]),
+        });
+      }
+      return;
+    }
+    const inner = kind === "inner";
+    const text = nodes.every((node) => node.type === "text");
+    const prop = text ? "textShadow" : "boxShadow";
+    const added: Shadow = {
+      inset: inner,
+      x: 0,
+      y: inner ? 2 : 4,
+      blur: inner ? 4 : 12,
+      spread: 0,
+      color: "rgb(0 0 0 / 0.15)",
+    };
+    for (const node of nodes) {
+      const current = parseShadows(node.styles[prop] ?? "");
+      const mine = current.filter((shadow) => shadow.inset === inner);
+      const others = current.filter((shadow) => shadow.inset !== inner);
+      const combined = inner ? [...others, ...mine, added] : [...mine, added, ...others];
+      doc.updateStyles(node.id, { [prop]: formatShadows(combined, text) });
+    }
+  });
+}
 
-// ---- Filters ----
+export function getEffectsState(nodes: NodeData[], preserve = false) {
+  const text = nodes.every((node) => node.type === "text");
+  const allBoxy = nodes.every(isBoxy);
+  const canShadow = text || allBoxy;
+  const canInner = !text && allBoxy;
+  const prop = text ? "textShadow" : "boxShadow";
+  const hasDrop =
+    canShadow &&
+    !preserve &&
+    nodes.some((node) => parseShadows(node.styles[prop] ?? "").some((shadow) => !shadow.inset));
+  const hasInner =
+    canInner && !preserve && nodes.some((node) => parseShadows(node.styles[prop] ?? "").some((shadow) => shadow.inset));
+  const hasFilters = nodes.some((node) => Boolean(node.styles.filter || node.styles.backdropFilter));
+  return {
+    text,
+    allBoxy,
+    canShadow,
+    canInner,
+    hasDrop,
+    hasInner,
+    hasFilters,
+    hasAnyEffect: hasDrop || hasInner || hasFilters,
+  };
+}
 
-export function FiltersSection() {
+export function EffectsSection({ preserve = false }: { preserve?: boolean }) {
+  const { store, nodes, readOnly } = useSelection();
+  if (!nodes.length) return null;
+  const { canShadow, canInner, hasDrop, hasInner, hasFilters, hasAnyEffect } = getEffectsState(nodes, preserve);
+
+  if (!hasAnyEffect) {
+    if (preserve) return null;
+    if (readOnly) {
+      return (
+        <div className="flex h-10 w-full shrink-0 items-center justify-between px-3.5 text-[12.5px] leading-4 tracking-[-0.01em] text-text-2 shadow-[inset_0_-1px_0_var(--color-border)]">
+          Effects
+        </div>
+      );
+    }
+    return (
+      <Menu.Root>
+        <Menu.Trigger className="flex h-10 w-full shrink-0 items-center justify-between px-3.5 text-left text-[12.5px] leading-4 tracking-[-0.01em] text-text-2 shadow-[inset_0_-1px_0_var(--color-border)] hover:text-text data-[popup-open]:text-text">
+          Effects
+          <PlusIcon size={13} />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner side="bottom" align="end" sideOffset={4} className="z-50 outline-none">
+            <Menu.Popup className="w-[180px] rounded-[14px] bg-card p-[5px] shadow-popup outline-none">
+              {canShadow && !preserve && (
+                <Menu.Item
+                  className="flex h-7 cursor-default items-center rounded-[8px] px-2 text-[12.5px] leading-4 text-text outline-none select-none data-[highlighted]:bg-tray"
+                  onClick={() => addEffectToSelection(store, nodes, "drop")}
+                >
+                  Drop shadow
+                </Menu.Item>
+              )}
+              {canInner && !preserve && (
+                <Menu.Item
+                  className="flex h-7 cursor-default items-center rounded-[8px] px-2 text-[12.5px] leading-4 text-text outline-none select-none data-[highlighted]:bg-tray"
+                  onClick={() => addEffectToSelection(store, nodes, "inner")}
+                >
+                  Inner shadow
+                </Menu.Item>
+              )}
+              {!preserve && (
+                <Menu.Item
+                  className="flex h-7 cursor-default items-center rounded-[8px] px-2 text-[12.5px] leading-4 text-text outline-none select-none data-[highlighted]:bg-tray"
+                  onClick={() => addEffectToSelection(store, nodes, "filter")}
+                >
+                  Blur / Filters
+                </Menu.Item>
+              )}
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+    );
+  }
+
+  return (
+    <>
+      {hasDrop && <ShadowSection inner={false} />}
+      {hasInner && <ShadowSection inner />}
+      {hasFilters && (
+        <Conflicted on={preserve}>
+          <FiltersSection />
+        </Conflicted>
+      )}
+    </>
+  );
+}
+
+function FiltersSection() {
   const { ids, nodes, readOnly, set } = useSelection();
   const reorder = useReorder();
   // Which list the section edits; a layer can have both (Layer and Backdrop), each kept as it is. A new
@@ -973,7 +1095,7 @@ export function FiltersSection() {
   const filters = parseFilters(raw);
   const write = (next: Filter[]) => set({ [target]: formatFilters(next) });
   const add = () => write([...filters, { kind: "blur", amount: FILTERS.blur.initial }]);
-  if (!filters.length && !layer && !backdrop) return <EmptySection label="Filters" onAdd={add} disabled={readOnly} />;
+  if (!filters.length && !layer && !backdrop) return null;
   const count = (value: string | null) => (value ? parseFilters(value).length : 0);
   return (
     <Section

@@ -14,6 +14,7 @@ import { ThreadPopover } from "./comments/thread";
 import { ensureFonts, primaryFamily } from "./fonts";
 import "./keyframe-assets";
 import { PhoneHeader, PhoneSheet, useIsPhone, useTouchGestures } from "./mobile";
+import { CommandPalette } from "./panels/command-palette";
 import { FileMenu } from "./panels/file-menu";
 import { HistoryPanel, NameVersionDialog } from "./panels/history";
 import { HotkeysSheet } from "./panels/hotkeys";
@@ -271,17 +272,13 @@ export function Editor({
             {phone ? (
               <PhoneHeader name={fileName} onBack={() => onBack(flushThumbnail)} />
             ) : (
-              !hideUi && (
-                <>
-                  {panel && <LeftPanel header={header} />}
-                  <ToolRail />
-                </>
-              )
+              !hideUi && panel && <LeftPanel header={header} />
             )}
             <main className="relative flex min-h-0 min-w-0 flex-1">
               <Canvas interactions={interactions} />
               <FollowFrame />
               <ThreadPopover />
+              {!phone && !hideUi && <ToolRail />}
               {!panel && !phone && !hideUi && (
                 <div className="absolute top-2 left-2 w-[240px] max-w-[calc(100%-16px)] rounded-[12px] bg-card shadow-popup">
                   {header}
@@ -306,6 +303,7 @@ export function Editor({
             )}
           </div>
           <LayerContextMenu />
+          <CommandPalette />
           <HotkeysSheet />
           <PresentHost />
           <NudgeSettingsDialog />

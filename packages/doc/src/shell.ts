@@ -2,7 +2,15 @@ import * as Y from "yjs";
 import { nodesScope, type Scope } from "./components";
 import { type KeyframesEntry, keyframesNameProblem, readKeyframesEntry } from "./keyframes";
 import { readPage } from "./page-meta";
-import { type LibraryCopy, type NodeData, type Page, TOKEN_TYPES, type Token } from "./types";
+import {
+  type LibraryCopy,
+  type NodeData,
+  type Page,
+  type Styles,
+  type TextStyleDef,
+  TOKEN_TYPES,
+  type Token,
+} from "./types";
 
 // Per-page rooms: a big file is one shell doc plus one doc per page, each in its own room, so no room ever holds the
 // whole file. The shell holds what every page needs:
@@ -62,6 +70,7 @@ export class ShellDoc {
   readonly ydoc: Y.Doc;
   readonly pagesArray: Y.Array<Y.Map<string>>;
   readonly tokensMap: Y.Map<TokenValue>;
+  readonly textStylesMap: Y.Map<Styles>;
   readonly librariesMap: Y.Map<LibraryCopy>;
   /** Shared keyframes by name (keyframes.ts), which every page's animations play. */
   readonly keyframesMap: Y.Map<KeyframesEntry>;
@@ -81,6 +90,7 @@ export class ShellDoc {
     this.ydoc = ydoc;
     this.pagesArray = ydoc.getArray("pages");
     this.tokensMap = ydoc.getMap("tokens");
+    this.textStylesMap = ydoc.getMap("textStyles");
     this.librariesMap = ydoc.getMap("libraries");
     this.keyframesMap = ydoc.getMap("keyframes");
     this.mainsMap = ydoc.getMap("mains");
@@ -112,6 +122,13 @@ export class ShellDoc {
   tokens(): Token[] {
     return Array.from(this.tokensMap.entries(), ([name, value]) => ({ name, ...value })).sort(
       (a, b) => TOKEN_TYPES.indexOf(a.type) - TOKEN_TYPES.indexOf(b.type) || a.name.localeCompare(b.name),
+    );
+  }
+
+  /** Saved reusable text styles, sorted by name. */
+  textStyles(): TextStyleDef[] {
+    return Array.from(this.textStylesMap.entries(), ([name, styles]) => ({ name, styles: { ...styles } })).sort(
+      (a, b) => a.name.localeCompare(b.name),
     );
   }
 

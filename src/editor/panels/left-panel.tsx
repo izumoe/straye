@@ -24,7 +24,6 @@ import {
   UnlockIcon,
 } from "../icons";
 import { deletePage, duplicatePage } from "../pages";
-import { SeoPanel } from "../seo/seo-panel";
 import {
   type EditorStore,
   type Rect,
@@ -44,8 +43,8 @@ import { ThemePanel } from "./theme-panel";
 
 // The left panel (03 Editor, 5F5-0): the file header, the Design and Theme tabs, pages, and the layers tree.
 
-const TAB_LABELS = { design: "Design", theme: "Theme", assets: "Assets", seo: "SEO" } as const;
-const TAB_KEYS = { design: "Alt 1", theme: "Alt 2", assets: "Alt 3", seo: "Alt 4" } as const;
+const TAB_LABELS = { design: "Design", theme: "Theme", assets: "Assets" } as const;
+const TAB_KEYS = { design: "Alt 1", theme: "Alt 2", assets: "Alt 3" } as const;
 
 export function LeftPanel({ header }: { header: ReactNode }) {
   const store = useEditor();
@@ -60,7 +59,7 @@ export function LeftPanel({ header }: { header: ReactNode }) {
       <ResizeEdge />
       {header}
       <div className="mx-3 flex shrink-0 gap-0.5 rounded-[9px] bg-tray p-[3px] shadow-ring" role="tablist">
-        {(["design", "theme", "assets", "seo"] as const).map((value) => (
+        {(["design", "theme", "assets"] as const).map((value) => (
           <button
             key={value}
             type="button"
@@ -70,9 +69,7 @@ export function LeftPanel({ header }: { header: ReactNode }) {
             onClick={() => store.set({ leftTab: value })}
             className={cn(
               "h-[26px] flex-1 rounded-[7px] text-[12.5px] leading-4 transition-colors",
-              tab === value
-                ? "bg-card font-semibold text-text shadow-[0_0_0_1px_var(--color-line-soft),0_1px_2px_rgb(14_18_27/0.06)] dark:bg-[#26262a] dark:shadow-[0_0_0_1px_var(--color-line)]"
-                : "text-text-2 hover:text-text",
+              tab === value ? "bg-plate font-semibold text-text shadow-plate" : "text-text-2 hover:text-text",
             )}
           >
             {TAB_LABELS[value]}
@@ -88,8 +85,6 @@ export function LeftPanel({ header }: { header: ReactNode }) {
         </>
       ) : tab === "assets" ? (
         <AssetsPanel />
-      ) : tab === "seo" ? (
-        <SeoPanel />
       ) : (
         <ThemePanel />
       )}
@@ -264,7 +259,7 @@ function PagesList() {
                     onDoubleClick={() => !readOnly && setRenaming(page.id)}
                     className={cn(
                       "relative flex h-7 shrink-0 cursor-default items-center gap-2 rounded-[8px] px-2 text-[12.5px] leading-4",
-                      active ? "bg-tray font-semibold text-text dark:bg-[#222226]" : "text-text-2 hover:bg-hover",
+                      active ? "bg-field font-semibold text-text" : "text-text-2 hover:bg-hover",
                     )}
                   />
                 }
@@ -546,7 +541,7 @@ function LayersTree() {
           </div>
         ) : (
           <p className="px-2 pt-3 pb-1.5 text-xs leading-4 text-text-fade">
-            Nothing on this page yet. Press F and drag on the canvas to draw a frame.
+            Empty page. Press F and drag to draw a frame.
           </p>
         )
       ) : (
