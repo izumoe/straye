@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- The Straye mark, white on the blue tile. -->
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4A8BF4"/>
-      <stop offset="0.55" stop-color="#296FF0"/>
-      <stop offset="1" stop-color="#2263DC"/>
-    </linearGradient>
-  </defs>
-  <rect width="32" height="32" rx="8" fill="url(#g)"/>
-  <g transform="translate(6 8.37) scale(0.0423)">
-    <polygon fill="#FFFFFF" points="209.76 175.27 110.86 175.27 62.06 55.94 179.25 0 472.83 .05 389.96 91.7 258.48 91.74 210.66 174.34 211.38 174.86 216.71 176.07 430.65 259.53 123.58 360.56 0 224.09 168.26 264.55 209.68 175.71 209.76 175.27"/>
+  <rect width="32" height="32" rx="7" fill="#0b0b0c" />
+  <g transform="rotate(-24 16 16)">
+    <path
+      d="M 5.5 13.4 C 7.2 15.3 8.6 15.8 10.6 15.8 L 21.4 15.8 C 23.4 15.8 24.8 15.3 26.5 13.4"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="3.8"
+      stroke-linecap="round"
+    />
+    <circle cx="11.2" cy="20.7" r="2.3" fill="#5e9beb" />
+    <circle cx="20.8" cy="20.7" r="2.3" fill="#5e9beb" />
   </g>
 </svg>

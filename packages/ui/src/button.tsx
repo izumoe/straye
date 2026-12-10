@@ -8,9 +8,9 @@ export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost" | "quie
 export type ButtonSize = "lg" | "md" | "sm";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "text-white bg-primary shadow-primary hover:bg-accent-hover hover:bg-none",
+  primary: "text-white bg-primary shadow-primary",
   secondary: "text-text bg-control shadow-secondary hover:shadow-secondary-hover active:bg-tray active:bg-none",
-  danger: "text-white bg-danger-face shadow-danger hover:bg-alert-deep hover:bg-none",
+  danger: "text-white bg-danger-face shadow-danger",
   ghost: "text-text-2 font-normal hover:bg-hover hover:text-text",
   // A plain card with a line, for quieter secondary actions like "Delete team".
   quiet: "text-text bg-card shadow-field hover:bg-inset",
@@ -34,7 +34,7 @@ export function buttonClass({
 }) {
   return cn(
     "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 font-semibold tracking-ui whitespace-nowrap select-none",
-    "transition-[background,box-shadow,color,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50",
+    "transition-[background,box-shadow,color,transform,--btn-top,--btn-bottom] duration-150 ease-[var(--ease-out)] active:translate-y-px active:scale-[0.985] active:duration-75 motion-reduce:active:translate-y-0 motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50",
     sizes[size],
     variants[variant],
     focusRing,
@@ -103,7 +103,7 @@ export function IconButton({
       aria-label={label}
       style={{ width: size, height: size }}
       className={cn(
-        "grid shrink-0 cursor-pointer place-items-center rounded-[8px] text-text-2 transition-[background,box-shadow,color] duration-150 hover:text-text disabled:pointer-events-none disabled:opacity-40",
+        "grid shrink-0 cursor-pointer place-items-center rounded-[8px] text-text-2 transition-[background,box-shadow,color,transform] duration-150 ease-[var(--ease-out)] hover:text-text active:scale-[0.95] active:duration-75 motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-40",
         plate ? "bg-card shadow-plate hover:bg-inset" : "hover:bg-hover data-[popup-open]:bg-hover",
         focusRing,
         className,

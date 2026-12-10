@@ -23,7 +23,7 @@ export function FileHeader({
         <IconButton
           label="Back to files"
           onClick={onBack}
-          className="rounded-[8px] bg-tray text-text shadow-ring hover:bg-hover dark:bg-[#222226]"
+          className="rounded-[8px] bg-field text-text shadow-ring hover:bg-hover"
         >
           <ChevronLeftIcon size={14} />
         </IconButton>

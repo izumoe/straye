@@ -101,7 +101,7 @@ export function VideoSection() {
       </Row>
       <Seg label="Frame rate" value={fps} options={RATES} onChange={setFps} disabled={!!progress} />
       {progress ? (
-        <div className="flex h-[30px] items-center gap-2 rounded-[9px] bg-tray pr-1 pl-2.5 dark:bg-[#222226]">
+        <div className="flex h-[30px] items-center gap-2 rounded-[9px] bg-field pr-1 pl-2.5">
           <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
             <div className="flex justify-between text-xs leading-[14px]">
               <span className="truncate text-text">

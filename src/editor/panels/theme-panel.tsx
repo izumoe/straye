@@ -154,7 +154,7 @@ export function ThemePanel() {
             {!readOnly && (
               <button
                 type="button"
-                className="flex h-7 items-center rounded-[8px] bg-tray px-2.5 text-xs leading-4 text-text hover:bg-hover dark:bg-[#222226]"
+                className="flex h-7 items-center rounded-[8px] bg-field px-2.5 text-xs leading-4 text-text hover:bg-hover"
                 onClick={() => store.edit((doc) => doc.createTokens(STARTER))}
               >
                 Use starter theme

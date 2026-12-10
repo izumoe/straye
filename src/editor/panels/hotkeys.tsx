@@ -19,7 +19,7 @@ export function HotkeysSheet() {
   return (
     <Dialog.Root open={open} onOpenChange={(next) => store.set({ hotkeys: next })}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-[rgb(14_18_27/0.18)] transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-backdrop transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 flex max-h-[min(640px,calc(100dvh-32px))] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-[18px] bg-card p-5 shadow-dialog outline-none">
           <div className="flex items-center justify-between">
             <Dialog.Title className="text-[17px] leading-[22px] font-semibold tracking-title">
@@ -49,7 +49,7 @@ export function HotkeysSheet() {
                     className="flex h-6 items-center justify-between gap-3 text-[12.5px] leading-4"
                   >
                     <span className="truncate">{label}</span>
-                    <kbd className="shrink-0 rounded-[5px] bg-tray px-1.5 py-0.5 font-sans text-[11.5px] leading-4 text-text-2">
+                    <kbd className="shrink-0 rounded-[5px] bg-field px-1.5 py-0.5 font-mono text-[10.5px] leading-4 text-text-2">
                       {keys}
                     </kbd>
                   </div>

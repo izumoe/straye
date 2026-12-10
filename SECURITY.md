@@ -1,5 +1,8 @@
 # Security
 
+Please note that this repo (Nollie) is a fork of Straye, and security vulnerabilities in this repository may OR may not affect the upstream project.
+The original document continues below.
+
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately, not in a public issue. Use GitHub's private vulnerability reporting on this

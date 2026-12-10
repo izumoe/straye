@@ -1,34 +1,32 @@
 # Nollie
 
-> This is a fork of Straye (which began as a fork of Pallo Canvas), reworked to run as a standalone self-hosted Node.js + SQLite + Hocuspocus app without Convex.
+> This is a fork of Straye (which began as a fork of Pallo Canvas), reworked to run better standalone.
 
-An open-source design canvas for product teams and the agents working with them. Nollie draws real HTML and CSS on an
-infinite canvas, with live multiplayer, and has an MCP server so coding agents can read and write designs.
+An open-source collaborative design canvas backed by Node.js, SQLite, and Hocuspocus. Nollie renders real HTML and CSS on an infinite canvas and exposes an MCP server for coding agents.
 
-- **Canvas:** flex and grid layout, components and team libraries, breakpoints, prototyping, tokens with light and
-  dark values, the pen tool and booleans, shader and video fills, Rive and Spline embeds, and Figma paste.
-- **Export:** PNG, JPG, WebP, SVG and PDF, plus code (JSX with Tailwind, or HTML with SEO semantics).
-- **Agents:** 61 MCP tools over Streamable HTTP, authenticated with an access key.
-- **Teams:** workspaces with admin, editor, viewer and guest roles. Agencies get client workspaces.
+- **Canvas:** flex and grid layout, components and libraries, breakpoints, prototyping, light/dark tokens, vector boolean ops, shader and video fills, Rive and Spline embeds, and Figma paste.
+- **Export:** PNG, JPG, WebP, SVG, PDF, JSX with Tailwind, and semantic HTML.
+- **Agents:** 61 MCP tools over Streamable HTTP (`/mcp`) with access-key authentication.
+- **Teams:** workspaces with admin, editor, viewer, and guest roles.
 
 ## Develop
 
-Requires [Node.js](https://nodejs.org) (24+, with `node:sqlite`) and [bun](https://bun.sh) (for installing dependencies and running the Vite dev server).
+Requires [Node.js](https://nodejs.org) 24+ (for `node:sqlite`) and [Bun](https://bun.sh).
 
 ```bash
 bun install
-bun run build                                    # builds the SPA into dist/
-DEV_AUTH=1 bun run server                        # starts the server on http://localhost:3001 (and ws://.../ws)
+bun run build                  # build the SPA into dist/
+DEV_AUTH=1 bun run server      # serve app, API, SQLite, blobs, and /ws on :3001
 ```
 
-For hot-reloading UI development alongside the server:
+For hot-reloading UI development alongside the backend:
 
 ```bash
-DEV_AUTH=1 bun run server                        # API, SQLite, blobs, and Hocuspocus on :3001
-bun run dev                                      # Vite dev server on http://localhost:5174 (proxies to :3001)
+DEV_AUTH=1 bun run server      # backend on :3001
+bun run dev                    # Vite dev server on :5174 (proxies to :3001)
 ```
 
-For SSO in production, set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `SITE_URL` (plus optional `ADMIN_EMAILS`, `S3_*`/`R2_*`, `DATA_DIR`, and `PORT`).
+For production SSO, set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `SITE_URL` (plus optional `ADMIN_EMAILS`, `S3_*`/`R2_*`, `DATA_DIR`, and `PORT`).
 
 ```bash
 bun run typecheck
@@ -38,16 +36,16 @@ bun run test
 
 ## Layout
 
-| Path | What's there |
+| Path | Purpose |
 |---|---|
-| `src/` | The app: routes, the editor, and the MCP tool implementations (`src/lib/server/mcp`) |
-| `server/` | Standalone Node/Hono backend: SQLite, blobs, OIDC/dev auth, Hocuspocus sync, RPC, and MCP |
-| `packages/doc` | The document model (Yjs) shared by the editor, the backend and the MCP tools |
-| `packages/ui` | UI components |
+| `src/` | React SPA, routes, canvas editor, and MCP tool implementations (`src/lib/server/mcp`) |
+| `server/` | Hono + Node backend: SQLite, blobs, OIDC/dev auth, Hocuspocus sync, RPC, and MCP |
+| `packages/doc/` | Shared Yjs document model |
+| `packages/ui/` | Design tokens and base UI components |
 
 ## Licence
 
-Licensed under [AGPL-3.0](LICENSE). Third-party notices are in [NOTICE](NOTICE). This project is a fork of Straye, which began as a fork of Pallo Canvas.
+Licensed under [AGPL-3.0](LICENSE). Third-party notices are in [NOTICE](NOTICE). This project is a fork of Straye, which began as a fork of Pallo Canvas, also licensed under AGPL-3.0.
 
-Contributions are welcome under the DCO: see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately,
+Contributions are welcome under the DCO: see [CONTRIBUTING.md](CONTRIBUTING.md). Please report vulnerabilities privately,
 as described in [SECURITY.md](SECURITY.md).

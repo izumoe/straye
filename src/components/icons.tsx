@@ -164,11 +164,21 @@ export const SignOutIcon = huge(Logout03Icon, 15);
 export const PanelIcon = huge(PanelLeftIcon, 16);
 export const KeyIcon = huge(Key01Icon, 15);
 
-/** The Straye mark, in the current colour. Its artwork is wider than tall, so it sits centred in a square box. */
+/** The Nollie mark: tilted skateboard deck in currentColor with accent-light wheels. */
 export function Mark({ size = 22 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="-8 -64 488.83 488.83" aria-hidden className="shrink-0" fill="currentColor">
-      <polygon points="209.76 175.27 110.86 175.27 62.06 55.94 179.25 0 472.83 .05 389.96 91.7 258.48 91.74 210.66 174.34 211.38 174.86 216.71 176.07 430.65 259.53 123.58 360.56 0 224.09 168.26 264.55 209.68 175.71 209.76 175.27" />
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className="shrink-0">
+      <g transform="rotate(-24 16 16)">
+        <path
+          d="M 5.5 13.4 C 7.2 15.3 8.6 15.8 10.6 15.8 L 21.4 15.8 C 23.4 15.8 24.8 15.3 26.5 13.4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.8"
+          strokeLinecap="round"
+        />
+        <circle cx="11.2" cy="20.7" r="2.3" fill="var(--color-accent-light, #5E9BEB)" />
+        <circle cx="20.8" cy="20.7" r="2.3" fill="var(--color-accent-light, #5E9BEB)" />
+      </g>
     </svg>
   );
 }

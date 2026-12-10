@@ -105,7 +105,7 @@ export function LibrariesButton() {
     <button
       type="button"
       onClick={() => store.set({ librariesDialog: true })}
-      className="flex h-7 w-full items-center justify-center gap-1.5 rounded-[8px] bg-tray text-[12.5px] leading-4 font-medium text-text shadow-[0_0_0_1px_var(--color-line-soft)] hover:bg-hover dark:bg-[#222226]"
+      className="flex h-7 w-full items-center justify-center gap-1.5 rounded-[8px] bg-field text-[12.5px] leading-4 font-medium text-text shadow-[0_0_0_1px_var(--color-line-soft)] hover:bg-hover"
     >
       <span className="text-text-2">
         <LibraryGlyph />
@@ -117,7 +117,7 @@ export function LibrariesButton() {
 
 const shell =
   "fixed top-1/2 left-1/2 z-50 max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-[24px] bg-tray p-1.5 shadow-dialog outline-none";
-const backdrop = "fixed inset-0 z-50 bg-[rgb(14_18_27/0.28)]";
+const backdrop = "fixed inset-0 z-50 bg-backdrop";
 
 function DialogFrame({
   open,
@@ -349,7 +349,7 @@ function LibraryRow({
       <span
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-[9px]",
-          active ? "bg-accent-tint text-accent" : "bg-tray text-text-2 dark:bg-[#222226]",
+          active ? "bg-accent-tint text-accent" : "bg-field text-text-2",
         )}
       >
         <ComponentGlyph size={14} />

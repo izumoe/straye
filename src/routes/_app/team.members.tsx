@@ -110,7 +110,7 @@ function Members() {
                       {member.isMe && <span className="font-normal text-text-2"> (you)</span>}
                     </span>
                     {member.pinned && (
-                      <Tooltip label="Here for the team that manages this workspace." side="top">
+                      <Tooltip label="Managing team staff." side="top">
                         <Tag>Staff</Tag>
                       </Tooltip>
                     )}
@@ -198,9 +198,7 @@ function ChangeRole({ member, onClose }: { member: Member | null; onClose: () =>
       }}
       title={member?.role === "guest" ? "Make a member" : "Change role"}
       description={
-        member?.role === "guest"
-          ? "They will see every team file, not only what was shared with them."
-          : "Choose a role for this team member."
+        member?.role === "guest" ? "Grants access to all team files." : "Choose a role for this team member."
       }
       width={380}
       onSubmit={save}
@@ -226,7 +224,7 @@ function RemoveMember({ member, onClose }: { member: Member | null; onClose: () 
       open={member !== null}
       onOpenChange={(open) => !open && onClose()}
       title={`Remove ${member?.name ?? "member"}?`}
-      body="They will lose access to all team files and resources."
+      body="Removes access to all team files."
       confirmLabel="Remove from team"
       busy={busy}
       onConfirm={async () => {
@@ -316,7 +314,7 @@ function PendingInvites() {
       const copy = () => navigator.clipboard.writeText(link);
       try {
         await copy();
-        notify("Invite link copied. Earlier links no longer work.");
+        notify("Invite link copied. Previous links invalidated.");
       } catch {
         notify("New invite link is ready", {
           action: { label: "Copy", onClick: () => copy().then(() => notify("Invite link copied")) },
@@ -348,14 +346,14 @@ function PendingInvites() {
           <span className="flex gap-4 max-sm:w-full">
             <TextButton
               onClick={() => onCopyLink(invite._id)}
-              title="Copies a new link to share yourself. Earlier links stop working."
+              title="Generate a new invite link and invalidate previous ones."
             >
               Copy link
             </TextButton>
             <TextButton
               strong
               onClick={() => onResend(invite._id)}
-              title="They will receive a new email to join the team, expiring in 7 days."
+              title="Send a new invite email (expires in 7 days)."
             >
               Resend
             </TextButton>
@@ -367,7 +365,7 @@ function PendingInvites() {
         open={revoking !== null}
         onOpenChange={(open) => !open && setRevoking(null)}
         title={`Revoke the invite for ${revoking?.email ?? ""}?`}
-        body="They will no longer be able to join from the link they received."
+        body="Invalidates the pending invite link."
         confirmLabel="Revoke invite"
         onConfirm={async () => {
           if (!revoking) return;
@@ -413,7 +411,7 @@ function Guests({ onPromote }: { onPromote: (guest: Member) => void }) {
       <div className="flex flex-col gap-0.5">
         <h2 className="text-sm leading-[18px] font-semibold">Guests</h2>
         <p className="text-[13px] leading-4 text-text-2">
-          People from outside the team. They see only the projects and files shared with them, and can comment there.
+          External collaborators with access only to shared files and projects.
         </p>
       </div>
       <div className="overflow-hidden rounded-[16px] bg-card shadow-inner">
@@ -465,7 +463,7 @@ function Guests({ onPromote }: { onPromote: (guest: Member) => void }) {
               </Menu>
             </div>
             {guest.access.length === 0 ? (
-              <p className="pl-[46px] text-[13px] leading-4 text-text-fade">Nothing is shared with them any more.</p>
+              <p className="pl-[46px] text-[13px] leading-4 text-text-fade">No active shares.</p>
             ) : (
               <div className="flex flex-wrap gap-1.5 pl-[46px]">
                 {guest.access.map((share) => (
@@ -481,7 +479,7 @@ function Guests({ onPromote }: { onPromote: (guest: Member) => void }) {
                       <MenuItem
                         onClick={() =>
                           void setExpiry({ grantId: share.grantId, expiresInDays: 30 }).then(
-                            () => notify("Access now ends in 30 days"),
+                            () => notify("Access expires in 30 days"),
                             fail,
                           )
                         }
@@ -491,7 +489,7 @@ function Guests({ onPromote }: { onPromote: (guest: Member) => void }) {
                       <MenuItem
                         onClick={() =>
                           void setExpiry({ grantId: share.grantId, expiresInDays: 90 }).then(
-                            () => notify("Access now ends in 90 days"),
+                            () => notify("Access expires in 90 days"),
                             fail,
                           )
                         }
@@ -501,7 +499,7 @@ function Guests({ onPromote }: { onPromote: (guest: Member) => void }) {
                       <MenuItem
                         onClick={() =>
                           void setExpiry({ grantId: share.grantId, expiresInDays: null }).then(
-                            () => notify("Access lasts until it is removed"),
+                            () => notify("Expiration removed"),
                             fail,
                           )
                         }
@@ -532,7 +530,7 @@ function Guests({ onPromote }: { onPromote: (guest: Member) => void }) {
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}
         title={`Remove ${removing?.name ?? "guest"}?`}
-        body="They lose access to everything shared with them. Their comments stay."
+        body="Revokes access to all shared files. Existing comments remain."
         confirmLabel="Remove guest"
         onConfirm={async () => {
           if (!removing) return;

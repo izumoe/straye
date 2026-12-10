@@ -115,9 +115,7 @@ function DialogBody({
                 onClick={() => setTab(item.value)}
                 className={cn(
                   "h-[26px] flex-1 rounded-[7px] text-[12.5px] leading-4 tracking-[-0.01em] transition-colors",
-                  tab === item.value
-                    ? "bg-card font-semibold text-text shadow-[0_0_0_1px_var(--color-line-soft),0_1px_2px_rgb(14_18_27/0.06)] dark:bg-[#26262a] dark:shadow-[0_0_0_1px_var(--color-line)]"
-                    : "text-text-2 hover:text-text",
+                  tab === item.value ? "bg-plate font-semibold text-text shadow-plate" : "text-text-2 hover:text-text",
                 )}
               >
                 {item.label}
@@ -162,7 +160,7 @@ type Setter = (patch: Partial<Record<keyof PageSeo, unknown>>) => void;
 // ---- Fields ----
 
 const inputClass =
-  "w-full min-w-0 rounded-[9px] bg-tray px-2.5 text-[13px] leading-[18px] text-text outline-none placeholder:text-text-fade shadow-[inset_0_0_0_1px_transparent] transition-shadow focus:shadow-[0_0_0_1px_var(--color-accent),0_0_0_3px_var(--color-accent-tint)] disabled:opacity-60 dark:bg-[#222226]";
+  "w-full min-w-0 rounded-[9px] bg-field px-2.5 text-[13px] leading-[18px] text-text outline-none placeholder:text-text-fade shadow-[inset_0_0_0_1px_transparent] transition-shadow focus:shadow-[0_0_0_1px_var(--color-accent),0_0_0_3px_var(--color-accent-tint)] disabled:opacity-60";
 
 /** A labelled field that saves when left; a counter against the length search results show. */
 function SeoField({

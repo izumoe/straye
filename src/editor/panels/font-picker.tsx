@@ -290,9 +290,7 @@ function PickerBody({ value, onPick }: { value: string | null; onPick: (value: s
             onClick={() => setCategory(option.value)}
             className={cn(
               "h-6 min-w-0 flex-1 rounded-[6px] px-0.5 text-xs leading-4",
-              category === option.value
-                ? "bg-tray font-semibold text-text dark:bg-[#222226]"
-                : "text-text-2 hover:text-text",
+              category === option.value ? "bg-field font-semibold text-text" : "text-text-2 hover:text-text",
             )}
           >
             {option.label}

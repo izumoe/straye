@@ -345,7 +345,7 @@ function CopyButton({
       disabled={disabled}
       title={title}
       onClick={onClick}
-      className="flex h-7 min-w-0 flex-1 items-center justify-center rounded-[8px] bg-tray px-2 text-xs leading-4 text-text hover:bg-hover disabled:opacity-50 dark:bg-[#222226]"
+      className="flex h-7 min-w-0 flex-1 items-center justify-center rounded-[8px] bg-field px-2 text-xs leading-4 text-text hover:bg-hover disabled:opacity-50"
     >
       <span className="truncate">{children}</span>
     </button>

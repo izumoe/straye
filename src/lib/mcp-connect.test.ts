@@ -16,22 +16,22 @@ describe("connecting an agent", () => {
   });
 
   it("uses each harness's own command", () => {
-    expect(harnessConnect("claude", URL).steps[0]?.text).toBe(`claude mcp add --transport http straye ${URL}`);
+    expect(harnessConnect("claude", URL).steps[0]?.text).toBe(`claude mcp add --transport http nollie ${URL}`);
     expect(harnessConnect("codex", URL).steps.map((step) => step.text)).toEqual([
-      `codex mcp add straye --url ${URL}`,
-      "codex mcp login straye",
+      `codex mcp add nollie --url ${URL}`,
+      "codex mcp login nollie",
     ]);
-    expect(harnessConnect("codex", URL, "k").steps[0]?.text).toContain("[mcp_servers.straye]");
+    expect(harnessConnect("codex", URL, "k").steps[0]?.text).toContain("[mcp_servers.nollie]");
   });
 
   it("builds Cursor's and VS Code's one-click install links", () => {
     const cursor = harnessConnect("cursor", URL, "k").install?.href ?? "";
-    expect(cursor.startsWith("cursor://anysphere.cursor-deeplink/mcp/install?name=straye&config=")).toBe(true);
+    expect(cursor.startsWith("cursor://anysphere.cursor-deeplink/mcp/install?name=nollie&config=")).toBe(true);
     const config = JSON.parse(atob(decodeURIComponent(cursor.split("config=")[1] ?? "")));
     expect(config).toEqual({ url: URL, headers: { Authorization: "Bearer k" } });
     const vscode = harnessConnect("vscode", URL).install?.href ?? "";
     expect(JSON.parse(decodeURIComponent(vscode.replace("vscode:mcp/install?", "")))).toEqual({
-      name: "straye",
+      name: "nollie",
       type: "http",
       url: URL,
     });

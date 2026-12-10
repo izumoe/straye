@@ -107,7 +107,7 @@ function Settings() {
           />
         </form>
       </Row>
-      <Row label="File access" help="The default access level for files in your team.">
+      <Row label="File access" help="Default access for new files.">
         <Select
           label="File access"
           value={team?.defaultFileAccess ?? "team"}
@@ -123,7 +123,7 @@ function Settings() {
         />
       </Row>
       {admin && team?.kind !== "client" && (
-        <Row label="Delete team" help="Removes every file, folder and invite. This can't be undone." last>
+        <Row label="Delete team" help="Permanently deletes all files, folders, and invites." last>
           <Button variant="quietDanger" onClick={() => setDeleting(true)}>
             Delete team
           </Button>
@@ -132,7 +132,7 @@ function Settings() {
       {team?.kind === "client" && (
         <Row
           label={`Managed by ${team.managedBy ?? "another team"}`}
-          help={`${team.managedBy ?? "another team"} set this workspace up and looks after it. Ask them to pause or delete it, or to change who looks after it.`}
+          help={`Contact ${team.managedBy ?? "the managing team"} to pause, delete, or transfer this workspace.`}
           last
         >
           <span />
@@ -147,7 +147,7 @@ function Settings() {
           if (!open) setConfirmName("");
         }}
         title={`Delete ${team?.name ?? "the team"}?`}
-        body="Every file, folder, invite and access key goes with it, for everyone. Type the team name to confirm."
+        body="Permanently deletes all files, folders, invites, and access keys. Type the team name to confirm."
         confirmLabel="Delete team"
         busy={busy || confirmName.trim() !== team?.name}
         onConfirm={deleteTeam}

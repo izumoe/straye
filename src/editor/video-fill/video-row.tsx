@@ -81,7 +81,7 @@ export function VideoRow({
     <Popover.Root>
       <Popover.Trigger
         disabled={disabled}
-        className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-tray pr-2 pl-1.5 text-left dark:bg-[#222226]"
+        className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-field pr-2 pl-1.5 text-left"
       >
         <span
           className="size-4 shrink-0 rounded-[4px] bg-cover bg-center shadow-[inset_0_0_0_1px_var(--color-line)]"

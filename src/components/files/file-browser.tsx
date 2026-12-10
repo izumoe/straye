@@ -276,11 +276,7 @@ export function FileBrowser({ folderId }: { folderId?: Id<"folders"> }) {
       ) : empty ? (
         <EmptyState
           title={current ? `${current.name} is empty` : "No files yet"}
-          body={
-            editable
-              ? "Create a file here, or organize existing files with the Move to menu or by dragging them onto a project."
-              : "Files your team creates show up here."
-          }
+          body={editable ? "Create a file, or drag files here." : "Team files appear here."}
           action={editable ? <NewFileButton onClick={() => actions.create(folderId)} /> : undefined}
         />
       ) : sorted.length === 0 ? null : view === "list" ? (

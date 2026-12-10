@@ -38,9 +38,7 @@ export function RightTabs() {
               onClick={() => showRightTab(store, value)}
               className={cn(
                 "flex h-[26px] flex-1 items-center justify-center rounded-[7px] text-[12.5px] leading-4 tracking-[-0.01em] transition-colors",
-                tab === value
-                  ? "bg-card font-semibold text-text shadow-[0_0_0_1px_var(--color-line-soft),0_1px_2px_rgb(14_18_27/0.06)] dark:bg-[#26262a] dark:shadow-[0_0_0_1px_var(--color-line)]"
-                  : "text-text-2 hover:text-text",
+                tab === value ? "bg-plate font-semibold text-text shadow-plate" : "text-text-2 hover:text-text",
               )}
             >
               {label}

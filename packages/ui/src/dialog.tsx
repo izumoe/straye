@@ -7,7 +7,7 @@ import { Button } from "./button";
 // with the actions on the tray below the card.
 
 const backdrop =
-  "fixed inset-0 z-50 bg-[rgb(14_18_27/0.28)] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0";
+  "fixed inset-0 z-50 bg-backdrop transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0";
 const shell =
   "fixed top-1/2 left-1/2 z-50 max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-[24px] bg-tray p-1.5 shadow-dialog outline-none transition-[opacity,scale] duration-200 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0";
 const card = "flex flex-col rounded-[18px] bg-card p-5 shadow-inner";

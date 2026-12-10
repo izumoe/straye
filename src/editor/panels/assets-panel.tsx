@@ -108,7 +108,7 @@ export function AssetsPanel() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="px-3 pt-3 pb-1">
-        <label className="flex h-7 items-center gap-[7px] rounded-[8px] bg-tray px-[9px] text-text-fade dark:bg-[#222226]">
+        <label className="flex h-7 items-center gap-[7px] rounded-[8px] bg-field px-[9px] text-text-fade">
           <SearchIcon size={13} />
           <input
             value={query}
@@ -332,7 +332,7 @@ function Thumbnail({ store, info, library }: { store: EditorStore; info: Compone
   for (const token of library?.tokens ?? tokens)
     style[`--${token.name}`] = preview === "dark" ? token.dark : token.light;
   return (
-    <span className="relative flex h-7 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-tray shadow-[inset_0_0_0_1px_var(--color-line-soft)] dark:bg-[#222226]">
+    <span className="relative flex h-7 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-field shadow-[inset_0_0_0_1px_var(--color-line-soft)]">
       <span
         aria-hidden
         className="pointer-events-none absolute top-1/2 left-1/2 origin-center"

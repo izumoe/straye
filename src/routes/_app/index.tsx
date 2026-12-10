@@ -120,8 +120,8 @@ function Recents() {
       {files?.every((file) => file.isScratchpad) && (
         // Recents are yours: someone new has opened nothing yet, so point them at the team's files.
         <EmptyState
-          title="Nothing opened yet"
-          body="Files you open or make show up here, the latest first. The team's files are all in Files."
+          title="No recent files"
+          body="Files you open or create appear here."
           action={
             <Link
               to="/files"

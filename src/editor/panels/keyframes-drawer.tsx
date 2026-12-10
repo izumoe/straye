@@ -244,7 +244,7 @@ function CodeField({
           value={value}
           readOnly={readOnly}
           onChange={(event) => onChange(event.target.value)}
-          className="min-h-[120px] resize-y rounded-[8px] bg-tray p-2 font-mono text-xs leading-[18px] text-text outline-none focus:shadow-[0_0_0_1px_var(--color-accent),0_0_0_3px_var(--color-accent-tint)] dark:bg-[#222226]"
+          className="min-h-[120px] resize-y rounded-[8px] bg-field p-2 font-mono text-xs leading-[18px] text-text outline-none focus:shadow-[0_0_0_1px_var(--color-accent),0_0_0_3px_var(--color-accent-tint)]"
         />
       )}
     </>

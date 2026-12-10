@@ -40,7 +40,7 @@ function DeviceIcon({ width }: { width: number }) {
 }
 
 const rowClass =
-  "flex h-7 min-w-0 cursor-default items-center gap-2 rounded-[8px] bg-tray pr-1 pl-2 text-xs leading-4 dark:bg-[#222226]";
+  "flex h-7 min-w-0 cursor-default items-center gap-2 rounded-[8px] bg-field pr-1 pl-2 text-xs leading-4";
 const menuRow =
   "flex h-7 cursor-default items-center gap-2 rounded-[8px] px-2 text-[12.5px] leading-4 text-text outline-none select-none data-[disabled]:text-text-3 data-[highlighted]:bg-tray";
 
@@ -95,7 +95,7 @@ export function BreakpointsSection() {
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Positioner side="bottom" align="end" sideOffset={6} className="z-50 outline-none">
-                <Menu.Popup className="w-[220px] rounded-[14px] bg-card p-[5px] shadow-[0_0_0_1px_var(--color-line-soft),0_1px_2px_rgb(14_18_27/0.06),0_12px_32px_-10px_rgb(14_18_27/0.22)] outline-none dark:shadow-popup">
+                <Menu.Popup className="w-[220px] rounded-[14px] bg-card p-[5px] shadow-popup outline-none">
                   <div className="px-2 pt-1.5 pb-1 text-[11.5px] leading-4 text-text-fade">Add breakpoint</div>
                   {BREAKPOINT_PRESETS.map((preset) => {
                     const taken = frames.some((frame) => frame.width === preset.width);
@@ -331,7 +331,7 @@ export function BreakpointOverridesSection() {
       {inBreakpoint && here && key && !readOnly && (
         <button
           type="button"
-          className="flex h-7 items-center justify-center gap-1.5 rounded-[8px] bg-tray text-xs leading-4 text-text hover:bg-hover dark:bg-[#222226]"
+          className="flex h-7 items-center justify-center gap-1.5 rounded-[8px] bg-field text-xs leading-4 text-text hover:bg-hover"
           onClick={() => {
             store.edit((doc) => doc.setHidden([selected], !hidden));
             store.checkpoint();

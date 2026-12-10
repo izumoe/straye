@@ -189,7 +189,7 @@ export function FileCard({
               )}
             </span>
             <span className="truncate text-[13px] leading-4 text-text-2">
-              {file.isScratchpad ? "Your permanent draft" : location ? `In ${location}` : edited(file.lastEditedAt)}
+              {file.isScratchpad ? "Personal scratchpad" : location ? `In ${location}` : edited(file.lastEditedAt)}
             </span>
           </span>
           {file.lastEditor && !file.isScratchpad && <LastEditor editor={file.lastEditor} />}

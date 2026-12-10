@@ -28,7 +28,7 @@ const ORIGINS: [number, number][] = [
 
 const pct = (value: number) => Math.round(value * 1000) / 10;
 
-export function TransformSection() {
+export function TransformSection({ defaultOpen = false }: { defaultOpen?: boolean } = {}) {
   const { store, ids, nodes, readOnly } = useSelection();
   const [opened, setOpened] = useState<string | null>(null);
   if (!nodes.length) return null;
@@ -49,7 +49,7 @@ export function TransformSection() {
   // A plain turn is the Layout section's angle: only what that can't show opens this section.
   const set = transforms.some((t) => Object.keys(t).some((key) => key !== "rotate"));
   const key = ids.join(" ");
-  if (!set && !raw && opened !== key)
+  if (!set && !raw && !defaultOpen && opened !== key)
     return <EmptySection label="Transform" onAdd={() => setOpened(key)} disabled={readOnly} />;
 
   return (
@@ -226,7 +226,7 @@ function OriginGrid({
       role="radiogroup"
       aria-label="Origin"
       className={cn(
-        "grid size-[58px] shrink-0 grid-cols-3 gap-0.5 rounded-[8px] bg-tray p-1 dark:bg-[#222226]",
+        "grid size-[58px] shrink-0 grid-cols-3 gap-0.5 rounded-[8px] bg-field p-1",
         disabled && "opacity-60",
       )}
     >
@@ -244,7 +244,7 @@ function OriginGrid({
             onClick={() => onChange([x, y])}
             className={cn(
               "flex items-center justify-center rounded-[4px]",
-              active ? "bg-card dark:bg-[#26262a]" : "hover:bg-hover",
+              active ? "bg-plate shadow-plate" : "hover:bg-hover",
             )}
           >
             <span className={cn("size-1.5 rounded-full", active ? "bg-text" : "bg-text-fade/50")} />
@@ -265,7 +265,7 @@ export function perspectiveRange(size: number): { min: number; max: number } {
 }
 
 /** Frames: the camera over the layers inside, and whether they keep their 3D. */
-export function SceneSection() {
+export function SceneSection({ defaultOpen = false }: { defaultOpen?: boolean } = {}) {
   const { store, ids, nodes, readOnly } = useSelection();
   const [opened, setOpened] = useState<string | null>(null);
   if (!nodes.length || !nodes.every((node) => node.type === "frame")) return null;
@@ -280,7 +280,7 @@ export function SceneSection() {
   const any = scenes.some((scene) => Object.keys(scene).length > 0);
   if (!any && readOnly) return null;
   const key = ids.join(" ");
-  if (!any && opened !== key) return <EmptySection label="3D scene" onAdd={() => setOpened(key)} />;
+  if (!any && !defaultOpen && opened !== key) return <EmptySection label="3D scene" onAdd={() => setOpened(key)} />;
 
   return (
     <Section

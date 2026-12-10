@@ -1,7 +1,49 @@
 @import "tailwindcss";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
 @import "@straye/ui/styles.css";
+
+/* Raveo woff2 VF */
+@font-face {
+  font-family: "Raveo";
+  src: url("/fonts/Raveo-VF.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 900;
+  font-stretch: 60% 125%;
+  font-display: swap;
+}
+
+/* Raveo woff2 VF */
+@font-face {
+  font-family: "Raveo";
+  src: url("/fonts/Raveo-Italic-VF.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 300 900;
+  font-stretch: 60% 125%;
+  font-display: swap;
+}
+
+/* Regular weight - used for normal text */
+@font-face {
+  font-family: "Server Mono";
+  src:
+    url("/fonts/ServerMono-Regular.woff2") format("woff2"),
+    url("/fonts/ServerMono-Regular.woff") format("woff"),
+    url("/fonts/ServerMono-Regular.otf") format("opentype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Oblique variant - used for italic/oblique text */
+@font-face {
+  font-family: "Server Mono";
+  src:
+    url("/fonts/ServerMono-RegularOblique.woff2") format("woff2"),
+    url("/fonts/ServerMono-RegularOblique.woff") format("woff"),
+    url("/fonts/ServerMono-RegularOblique.otf") format("opentype");
+  font-weight: normal;
+  font-style: oblique;
+  font-display: swap;
+}
 
 /* Editor: an SVG node's markup fills its box. */
 .straye-svg > svg {

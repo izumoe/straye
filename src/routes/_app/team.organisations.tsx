@@ -67,7 +67,7 @@ function Organisations() {
     return (
       <EmptyState
         title="Only admins of the managing team manage organisations"
-        body="Organisations are run from the managing team's own workspace by its admins."
+        body="Switch to the managing workspace as an admin to manage organisations."
       />
     );
   }
@@ -88,7 +88,7 @@ function Organisations() {
         <div className="rounded-[16px] bg-card shadow-inner">
           <EmptyState
             title="No organisations yet"
-            body="A client organisation is a workspace of its own: its files, its people, its settings. Your team stays in charge of it."
+            body="Client organisations are isolated workspaces managed by your team."
             action={
               <Button variant="secondary" onClick={() => setCreating(true)}>
                 New organisation
@@ -304,7 +304,7 @@ function CreateDialog({
         onOpenChange(next);
       }}
       title="New organisation"
-      description="A workspace of its own for a client. Invite its first admin now, or add people later."
+      description="Create an isolated client workspace. You can invite an admin now or later."
       onSubmit={submit}
       actions={
         <Button type="submit" variant="primary" disabled={!name.trim()}>
@@ -326,7 +326,7 @@ function CreateDialog({
         <Field
           label="First admin"
           htmlFor="org-admin"
-          hint="They get an invite to join as an Admin and can then invite their own team."
+          hint="Sends an admin invite so they can manage their workspace."
           error={error}
         >
           <Input
@@ -403,7 +403,7 @@ function DeleteDialog({ org, onClose }: { org: Organisation | null; onClose: () 
         }
       }}
       title={`Delete ${org?.name ?? "this organisation"}?`}
-      body="Its people are locked out now. Everything stays for 30 days, in case you change your mind, then every file, site, font and invite is removed for good. Type the organisation's name to confirm."
+      body="Members lose access immediately. Data is retained for 30 days before permanent deletion. Type the organisation name to confirm."
       confirmLabel="Delete in 30 days"
       busy={busy || confirmName.trim() !== org?.name}
       onConfirm={async () => {
@@ -479,7 +479,7 @@ function ManageDialog({ teamId, onClose }: { teamId: Id<"teams">; onClose: () =>
       open
       onOpenChange={(open) => !open && onClose()}
       title={org ? `People at ${org.name}` : "People"}
-      description="Who is on this workspace, and who is invited. Changes here are the same as a client admin's."
+      description="Manage members and pending invites for this workspace."
       width={560}
       cancelLabel="Done"
       actions={
@@ -573,7 +573,7 @@ function ManageDialog({ teamId, onClose }: { teamId: Id<"teams">; onClose: () =>
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}
         title={`Remove ${removing?.name ?? "member"}?`}
-        body={`They lose access to every file at ${org?.name ?? "this organisation"}.`}
+        body={`Revokes access to all files in ${org?.name ?? "this organisation"}.`}
         confirmLabel="Remove"
         onConfirm={async () => {
           if (!removing) return;
@@ -685,7 +685,7 @@ function SettingsDialog({ teamId, onClose }: { teamId: Id<"teams">; onClose: () 
       open
       onOpenChange={(open) => !open && onClose()}
       title={org ? `${org.name} settings` : "Settings"}
-      description="What this workspace may do. Changes apply at once, for everyone in it."
+      description="Configure workspace capabilities. Changes apply immediately."
       width={560}
       cancelLabel="Done"
       actions={null}
@@ -721,8 +721,7 @@ function SettingsDialog({ teamId, onClose }: { teamId: Id<"teams">; onClose: () 
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-sm leading-[18px] font-semibold">Seats</span>
               <span className="text-[12.5px] leading-4 text-text-2">
-                {settings.seatsTaken} taken by members and pending invites. Guests and staff from the managing team
-                don't count.
+                {settings.seatsTaken} seats used by members and pending invites (excludes guests and managing staff).
               </span>
             </span>
             {/* Input is full width by design, so the column sets its width. */}
@@ -747,7 +746,7 @@ function SettingsDialog({ teamId, onClose }: { teamId: Id<"teams">; onClose: () 
           <SharedList
             title="Your libraries"
             empty="Your team hasn't published a library yet."
-            help="Shared libraries show up in their Libraries panel, read only. They get updates as your team publishes."
+            help="Shared libraries appear read-only in their Libraries panel and sync on publish."
             items={settings.libraries.map((library) => ({
               key: library.fileId,
               label: library.name,
@@ -762,7 +761,7 @@ function SettingsDialog({ teamId, onClose }: { teamId: Id<"teams">; onClose: () 
           <SharedList
             title="Your fonts"
             empty="Your team hasn't uploaded a font yet."
-            help="Shared families show up in their font picker. They can't remove or change them."
+            help="Shared font families appear read-only in their font picker."
             items={settings.fontFamilies.map((font) => ({
               key: font.family,
               label: font.family,

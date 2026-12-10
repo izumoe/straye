@@ -521,7 +521,7 @@ function CodeSection({ store, ids, name }: { store: EditorStore; ids: string[]; 
         <div
           role="radiogroup"
           aria-label="Code format"
-          className="flex min-w-0 flex-1 gap-0.5 rounded-[8px] bg-tray p-0.5 dark:bg-[#222226]"
+          className="flex min-w-0 flex-1 gap-0.5 rounded-[8px] bg-field p-0.5"
         >
           {(
             [
@@ -538,9 +538,7 @@ function CodeSection({ store, ids, name }: { store: EditorStore; ids: string[]; 
               onClick={() => setTab(value)}
               className={cn(
                 "flex h-6 min-w-0 flex-1 items-center justify-center rounded-[6px] px-1.5 text-xs leading-4",
-                tab === value
-                  ? "bg-card font-semibold text-text shadow-[0_0_0_1px_var(--color-line-soft)] dark:bg-[#26262a] dark:shadow-[0_0_0_1px_var(--color-line)]"
-                  : "text-text-2 hover:text-text",
+                tab === value ? "bg-plate font-semibold text-text shadow-plate" : "text-text-2 hover:text-text",
               )}
             >
               {label}

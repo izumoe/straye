@@ -42,17 +42,11 @@ function Archive() {
 
   return (
     <Page gap={24}>
-      <PageHeader
-        title="Archive"
-        subtitle="Archived files stay searchable but leave Recents and Files. Anyone on the team can bring them back."
-      />
+      <PageHeader title="Archive" subtitle="Archived files leave Recents and Files. Restore them any time." />
       {files === undefined ? (
         <Skeleton className="h-[112px] w-full" />
       ) : files.length === 0 ? (
-        <EmptyState
-          title="Nothing archived"
-          body="Archive a file from its menu to clear it out of Recents and Files."
-        />
+        <EmptyState title="Nothing archived" body="Archive a file from its menu to move it here." />
       ) : (
         <div className="flex flex-col">
           <ListHeader columns={columns} selectable={editable} trailingWidth={120} />

@@ -29,6 +29,8 @@ import { moveNodesToPage } from "../pages";
 import { type EditorStore, useEditor, useView } from "../store";
 import { booleanSelection, canBoolean, canFlatten, flattenSelection, outlineSelection } from "../tools/booleans";
 import { frameSelection, swapFillAndStroke } from "../tools/commands";
+import { canMaskSelection, clearMask, hasMask, maskSelection } from "../tools/masks";
+import { canSplitSvg, splitSvgSelection } from "../tools/path-tools";
 import { BOOLEAN_KEYS } from "./boolean-section";
 import {
   copyAsHtml,
@@ -73,7 +75,7 @@ export function openCanvasMenu(store: EditorStore, event: React.MouseEvent, targ
 const itemClass =
   "flex h-7 cursor-default items-center gap-3 rounded-[8px] pr-2 pl-2.5 text-[12.5px] leading-4 text-text outline-none select-none data-[disabled]:opacity-40 data-[highlighted]:bg-tray";
 const popupClass =
-  "min-w-[220px] max-h-[var(--available-height)] overflow-y-auto rounded-[14px] bg-card p-[5px] shadow-[0_0_0_1px_var(--color-line-soft),0_1px_2px_rgb(14_18_27/0.06),0_12px_32px_-10px_rgb(14_18_27/0.22)] outline-none dark:shadow-popup";
+  "min-w-[220px] max-h-[var(--available-height)] overflow-y-auto rounded-[14px] bg-card p-[5px] shadow-popup outline-none";
 
 function Item({
   children,
@@ -95,7 +97,7 @@ function Item({
       className={cn(itemClass, danger && "text-danger-text data-[highlighted]:bg-danger-bg")}
     >
       <span className="min-w-0 flex-1 truncate">{children}</span>
-      {shortcut && <span className="shrink-0 text-xs leading-4 text-text-fade">{shortcut}</span>}
+      {shortcut && <span className="shrink-0 font-mono text-[11px] leading-4 text-text-fade">{shortcut}</span>}
     </Menu.Item>
   );
 }
@@ -354,6 +356,12 @@ export function LayerContextMenu() {
                     <Item shortcut="Shift F" onClick={() => run(() => void frameSelection(store))}>
                       Frame selection
                     </Item>
+                    {canMaskSelection(store) && (
+                      <Item shortcut="Ctrl Alt M" onClick={() => run(() => void maskSelection(store))}>
+                        Use as mask
+                      </Item>
+                    )}
+                    {hasMask(nodes) && <Item onClick={() => run(() => clearMask(store))}>Remove mask</Item>}
                     {frames.length > 0 && (
                       <Item shortcut="Ctrl Shift G" onClick={() => run(() => unwrapFrame(store))}>
                         Unwrap frame
@@ -385,6 +393,17 @@ export function LayerContextMenu() {
                     {nodes.some((node) => node?.type === "text" || (node?.type === "svg" && !node.boolean)) && (
                       <Item shortcut="Ctrl Shift O" onClick={() => run(() => outlineSelection(store))}>
                         {nodes.every((node) => node?.type === "text") ? "Outline text" : "Outline stroke"}
+                      </Item>
+                    )}
+                    {canSplitSvg(store) && (
+                      <Item
+                        onClick={() =>
+                          run(() => {
+                            splitSvgSelection(store);
+                          })
+                        }
+                      >
+                        Split into paths
                       </Item>
                     )}
                     {frames.length > 0 &&

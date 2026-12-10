@@ -59,7 +59,7 @@ export function ShareDialog() {
   return (
     <Dialog.Root open={open} onOpenChange={(next) => collab.set({ sharing: next })}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-[rgb(14_18_27/0.28)] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-backdrop transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 flex w-[480px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-[24px] bg-tray p-1.5 shadow-dialog outline-none transition-[opacity,scale] duration-200 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0">
           <div className="flex flex-col gap-[18px] rounded-[18px] bg-card p-5 shadow-inner">
             <div className="flex items-center justify-between gap-3">

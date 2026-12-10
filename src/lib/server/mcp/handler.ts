@@ -30,7 +30,7 @@ export type McpBackend = {
   }): Promise<ToolResult>;
 };
 
-const SERVER_INFO = { name: "straye", title: "Straye", version: "1.0.0" };
+const SERVER_INFO = { name: "nollie", title: "Nollie", version: "1.0.0" };
 
 /** The guides offered as MCP prompts too, for clients that show prompts (get_guide serves every guide). */
 const PROMPTS = ["rive-spline"] as const;

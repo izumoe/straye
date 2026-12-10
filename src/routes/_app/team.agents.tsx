@@ -140,17 +140,15 @@ function Agents() {
           <div className="flex flex-col gap-1">
             <h2 className="text-[17px] leading-[22px] font-semibold tracking-title">Connect an agent</h2>
             <p className="text-sm leading-5 text-text-2">
-              Pick where your agent runs, add Nollie once, and sign in with your Nollie account. It gets 61 tools for
-              editing nodes, pages and tokens, components, prototyping, breakpoints, the icon library, SEO, 3D,
-              animation and Rive and Spline embeds, and you see it work on the canvas as it goes.
+              Add the Nollie MCP server to your agentic harness to give AI agents the design context they need to read,
+              write to, and understand your files.
             </p>
           </div>
           <HarnessConnectSteps url={url} />
         </div>
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3.5 py-2 text-[13px] leading-4">
           <span className="min-w-0 text-text-2">
-            Agents that can't sign in, like CI, connect to <span className="font-mono text-text">{url}</span> with an
-            access key instead.
+            Or, connect to <span className="font-mono text-text">{url}</span> with a bearer access key.
           </span>
           <button
             type="button"
@@ -173,7 +171,7 @@ function Agents() {
       <div className="flex items-center justify-between gap-4 py-4 shadow-[inset_0_1px_0_var(--color-border)]">
         <div className="flex flex-col gap-[3px]">
           <p className="text-sm leading-[18px] font-semibold">Tool calls this week</p>
-          <p className="text-[13px] leading-4 text-text-2">Every agent and key on the team, since Monday. No limit.</p>
+          <p className="text-[13px] leading-4 text-text-2">Resets every Monday</p>
         </div>
         <p className="text-2xl leading-[30px] font-semibold tracking-title tabular-nums">
           {calls === undefined ? " " : calls.toLocaleString("en-GB")}
@@ -202,10 +200,7 @@ function ConnectedAgents({ admin }: { admin: boolean }) {
     <>
       <div className="flex flex-col gap-[3px]">
         <h2 className="text-sm leading-[18px] font-semibold">Connected agents</h2>
-        <p className="text-[13px] leading-4 text-text-2">
-          Agents signed in with a Nollie account act as that person, with their role as it is now.{" "}
-          {admin ? "You see every one on the team." : "You see your own."}
-        </p>
+        <p className="text-[13px] leading-4 text-text-2">Connected agents inherit their owner's workspace role.</p>
       </div>
       {agents && agents.length > 0 ? (
         <div className="rounded-[16px] bg-card shadow-inner">
@@ -233,7 +228,7 @@ function ConnectedAgents({ admin }: { admin: boolean }) {
         open={revoking !== null}
         onOpenChange={(open) => !open && setRevoking(null)}
         title={`Disconnect ${revoking?.name ?? "this agent"}?`}
-        body="It stops working straight away. To use it again, sign in from it and approve it again."
+        body="Access stops immediately. Re-authenticate from the client to reconnect."
         confirmLabel="Disconnect"
         onConfirm={async () => {
           if (!revoking) return;
@@ -271,9 +266,7 @@ function AccessKeys({
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col gap-[3px]">
           <h2 className="text-sm leading-[18px] font-semibold">Access keys</h2>
-          <p className="text-[13px] leading-4 text-text-2">
-            A key acts as you, with your role. {admin ? "You see every key on the team." : "You see your own keys."}
-          </p>
+          <p className="text-[13px] leading-4 text-text-2">Keys inherit their creator's workspace role.</p>
         </div>
         <Button variant="secondary" onClick={() => setCreating(true)}>
           New key
@@ -312,7 +305,7 @@ function AccessKeys({
         open={revoking !== null}
         onOpenChange={(open) => !open && setRevoking(null)}
         title={`Revoke ${revoking?.name ?? "this key"}?`}
-        body="Anything using it stops working straight away. This can't be undone."
+        body="Clients using this key lose access immediately. This can't be undone."
         confirmLabel="Revoke key"
         onConfirm={async () => {
           if (!revoking) return;
@@ -375,9 +368,7 @@ function NewKeyDialog({
       onOpenChange={close}
       title={secret ? "Copy your key" : "New access key"}
       description={
-        secret
-          ? "This is the only time it's shown. Connect your agent with it below, or store the key where your agent runs."
-          : "Name it after where it will run. It acts as you, with your role."
+        secret ? "Copy and store this key now. It won't be shown again." : "Keys inherit your workspace role."
       }
       onSubmit={submit}
       cancelLabel={secret ? "Close" : "Cancel"}
@@ -398,7 +389,7 @@ function NewKeyDialog({
             id="key-name"
             autoFocus
             maxLength={60}
-            placeholder="Tamsin laptop"
+            placeholder="e.g. MacBook Pro"
             value={name}
             onChange={(event) => setName(event.target.value)}
           />

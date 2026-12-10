@@ -7,7 +7,7 @@ import { cn } from "./cn";
 // and the destructive item in danger text. Shared by dropdown menus and right-click menus.
 
 export const menuPopupClass =
-  "min-w-[232px] rounded-[14px] bg-card p-[5px] shadow-popup outline-none origin-[var(--transform-origin)] transition-[opacity,scale] duration-150 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0";
+  "min-w-[232px] rounded-[14px] bg-card p-[5px] shadow-popup outline-none origin-[var(--transform-origin)] transition-[opacity,scale] duration-150 ease-[var(--ease-out)] data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0";
 
 const itemClass =
   "flex h-[30px] cursor-default items-center justify-between gap-3 rounded-[8px] px-2.5 text-[13px] leading-4 tracking-normal text-text outline-none select-none data-[disabled]:opacity-40 data-[highlighted]:bg-tray data-[popup-open]:bg-tray";
@@ -68,7 +68,7 @@ export function MenuItem({
       {...rest}
     >
       <span className="min-w-0 truncate">{children}</span>
-      {shortcut && <span className="shrink-0 text-xs leading-4 text-text-fade">{shortcut}</span>}
+      {shortcut && <span className="shrink-0 font-mono text-[11px] leading-4 text-text-fade">{shortcut}</span>}
     </BaseMenu.Item>
   );
 }

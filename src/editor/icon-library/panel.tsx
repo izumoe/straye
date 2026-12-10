@@ -46,7 +46,7 @@ function saveSettings(settings: Settings) {
 
 const keyOf = (hit: Pick<IconHit, "set" | "name">) => `${hit.set}:${hit.name}`;
 
-export function IconsButton() {
+export function IconsButton({ side = "right" }: { side?: "top" | "right" | "bottom" | "left" } = {}) {
   const store = useEditor();
   const readOnly = useView((view) => view.readOnly);
   const member = useCollab().member;
@@ -69,7 +69,7 @@ export function IconsButton() {
   if (readOnly || !member) return null;
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Tooltip label="Icons" side="right">
+      <Tooltip label="Icons" side={side}>
         <Popover.Trigger
           aria-label="Icons"
           className="flex size-8 items-center justify-center rounded-[9px] text-text-2 hover:bg-hover hover:text-text data-[popup-open]:bg-accent data-[popup-open]:text-white"
@@ -78,7 +78,7 @@ export function IconsButton() {
         </Popover.Trigger>
       </Tooltip>
       <Popover.Portal>
-        <Popover.Positioner side="right" align="start" sideOffset={10} collisionPadding={12} className="z-50">
+        <Popover.Positioner side={side} align="start" sideOffset={10} collisionPadding={12} className="z-50">
           <Popover.Popup
             data-icons-panel=""
             className="flex max-h-[min(640px,calc(100vh-24px))] w-[396px] flex-col gap-2.5 rounded-[14px] bg-card p-2 shadow-popup outline-none"
@@ -199,7 +199,7 @@ function IconsPanel({
   return (
     <>
       <div className="flex shrink-0 items-center gap-2">
-        <label className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-tray px-2.5 dark:bg-[#222226]">
+        <label className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-field px-2.5">
           <input
             ref={focusOnMount}
             aria-label="Search icons"
@@ -216,11 +216,7 @@ function IconsPanel({
           />
           <span className="shrink-0 font-mono text-[11px] text-text-fade">{result ? result.total : ""}</span>
         </label>
-        <div
-          role="radiogroup"
-          aria-label="Icon set"
-          className="flex h-7 shrink-0 gap-0.5 rounded-[8px] bg-tray p-0.5 dark:bg-[#222226]"
-        >
+        <div role="radiogroup" aria-label="Icon set" className="flex h-7 shrink-0 gap-0.5 rounded-[8px] bg-field p-0.5">
           {(Object.keys(ICON_SETS) as IconSetId[]).map((set) => (
             <button
               key={set}
@@ -230,9 +226,7 @@ function IconsPanel({
               onClick={() => update({ set, strokeWidth: ICON_SETS[set].strokeWidth })}
               className={cn(
                 "flex h-6 items-center rounded-[6px] px-2 text-xs leading-4",
-                settings.set === set
-                  ? "bg-card font-semibold text-text shadow-[0_0_0_1px_var(--color-line-soft)] dark:bg-[#26262a]"
-                  : "text-text-2 hover:text-text",
+                settings.set === set ? "bg-plate font-semibold text-text shadow-plate" : "text-text-2 hover:text-text",
               )}
             >
               {ICON_SETS[set].label}
@@ -393,7 +387,7 @@ function Footer({ settings, update }: { settings: Settings; update: (patch: Part
           className={cn(
             "flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[8px] px-2",
             settings.color === "currentColor"
-              ? "bg-tray dark:bg-[#222226]"
+              ? "bg-field"
               : "bg-accent-tint shadow-[inset_0_0_0_1px_var(--color-accent-line)]",
           )}
         >
@@ -448,7 +442,7 @@ function NumberBox({
     if (Number.isFinite(number)) onChange(Math.min(max, Math.max(min, Math.round(number / step) * step)));
   };
   return (
-    <label className={cn("flex h-7 shrink-0 items-center gap-1.5 rounded-[8px] bg-tray px-2 dark:bg-[#222226]", width)}>
+    <label className={cn("flex h-7 shrink-0 items-center gap-1.5 rounded-[8px] bg-field px-2", width)}>
       <span className="text-xs leading-4 text-text-fade">{label}</span>
       <input
         aria-label={`Icon ${label.toLowerCase()}`}

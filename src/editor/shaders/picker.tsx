@@ -87,7 +87,7 @@ function ShaderIcon() {
   );
 }
 
-export function ShadersButton() {
+export function ShadersButton({ side = "right" }: { side?: "top" | "right" | "bottom" | "left" } = {}) {
   const store = useEditor();
   const readOnly = useView((view) => view.readOnly);
   const [open, setOpen] = useState(false);
@@ -112,7 +112,7 @@ export function ShadersButton() {
         if (!next) setQuery("");
       }}
     >
-      <Tooltip label="Shaders" shortcut="S" side="right">
+      <Tooltip label="Shaders" shortcut="S" side={side}>
         <Popover.Trigger
           aria-label="Shaders"
           className="flex size-8 items-center justify-center rounded-[9px] text-text-2 hover:bg-hover hover:text-text data-[popup-open]:bg-accent data-[popup-open]:text-white"
@@ -121,7 +121,7 @@ export function ShadersButton() {
         </Popover.Trigger>
       </Tooltip>
       <Popover.Portal>
-        <Popover.Positioner side="right" align="start" sideOffset={10} collisionPadding={12} className="z-50">
+        <Popover.Positioner side={side} align="start" sideOffset={10} collisionPadding={12} className="z-50">
           <Popover.Popup className="flex max-h-[min(640px,calc(100vh-24px))] w-[396px] flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-[14px] bg-card p-2.5 shadow-popup outline-none">
             <input
               ref={focusOnMount}
@@ -129,7 +129,7 @@ export function ShadersButton() {
               placeholder="Search shaders"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              className="h-7 shrink-0 rounded-[8px] bg-tray px-2.5 text-xs leading-4 text-text outline-none placeholder:text-text-fade dark:bg-[#222226]"
+              className="h-7 shrink-0 rounded-[8px] bg-field px-2.5 text-xs leading-4 text-text outline-none placeholder:text-text-fade"
             />
             {SHADER_GROUPS.map((group) => {
               const defs = shown.filter((def) => def.group === group.id);

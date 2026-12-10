@@ -50,7 +50,7 @@ function Projects() {
       ) : results.length === 0 ? (
         <EmptyState
           title={q ? "No matching projects" : "No projects yet"}
-          body={q ? "Try another name or domain." : "Add a client or project, then drag files into it."}
+          body={q ? "Try another name or domain." : "Create a project, then drag files into it."}
         />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3 [&>a]:w-auto [&>div>a]:w-auto">

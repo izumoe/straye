@@ -160,7 +160,7 @@ function LinkField({
         }
       }}
     >
-      <label className="flex h-[30px] items-center gap-2 rounded-[8px] bg-tray px-2 shadow-[0_0_0_1px_var(--color-accent)] dark:bg-[#222226]">
+      <label className="flex h-[30px] items-center gap-2 rounded-[8px] bg-field px-2 shadow-[0_0_0_1px_var(--color-accent)]">
         <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden className="shrink-0">
           <path
             d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
@@ -207,7 +207,7 @@ function LinkField({
               type="button"
               className={cn(
                 "flex h-7 items-center gap-2 rounded-[8px] px-2 text-left",
-                i === active ? "bg-tray dark:bg-[#222226]" : "hover:bg-tray dark:hover:bg-[#222226]",
+                i === active ? "bg-field" : "hover:bg-field",
               )}
               onMouseEnter={() => setActive(i)}
               onClick={() => apply({ nodeId: page.id, ...(newTab ? { target: "_blank" as const } : {}) })}

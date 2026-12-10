@@ -216,7 +216,7 @@ export function PickerPopup({
   return (
     <Popover.Portal>
       <Popover.Positioner side="left" align="start" sideOffset={16} collisionPadding={12} className="z-50">
-        <Popover.Popup className="flex w-[252px] flex-col gap-2.5 rounded-[14px] bg-card p-2.5 shadow-[0_0_0_1px_var(--color-line-soft),0_1px_2px_rgb(14_18_27/0.06),0_16px_40px_-12px_rgb(14_18_27/0.26)] outline-none dark:shadow-popup">
+        <Popover.Popup className="flex w-[252px] flex-col gap-2.5 rounded-[14px] bg-card p-2.5 shadow-popup outline-none">
           {header}
           <ColorPicker value={value} onChange={onChange} />
         </Popover.Popup>

@@ -41,7 +41,12 @@ export function useFrameThrottle<A extends unknown[]>(fn: (...args: A) => void) 
 // numbers in Geist Mono, 12 px labels inside the field, 12.5 px section titles.
 
 export const fieldClass =
-  "flex h-7 min-w-0 items-center gap-1.5 rounded-[8px] bg-tray px-2 text-text shadow-[inset_0_0_0_1px_transparent] transition-shadow focus-within:shadow-[0_0_0_1px_var(--color-accent),0_0_0_3px_var(--color-accent-tint)] dark:bg-[#222226]";
+  "flex h-7 min-w-0 items-center gap-1.5 rounded-[8px] bg-field px-2 text-text shadow-[inset_0_0_0_1px_transparent] transition-shadow focus-within:shadow-[0_0_0_1px_var(--color-accent),0_0_0_3px_var(--color-accent-tint)]";
+
+export const editorPopupClass = "rounded-[14px] bg-card p-[5px] shadow-popup outline-none";
+
+export const editorMenuItemClass =
+  "flex h-7 cursor-default items-center justify-between gap-3 rounded-[8px] px-2 text-[12.5px] leading-4 text-text outline-none select-none data-[disabled]:text-text-3 data-[highlighted]:bg-tray";
 
 export function Section({
   title,
@@ -103,7 +108,7 @@ export function IconAction({
       title={label}
       onClick={onClick}
       className={cn(
-        "flex size-6 shrink-0 items-center justify-center rounded-[6px] hover:bg-hover",
+        "flex size-6 shrink-0 items-center justify-center rounded-[6px] transition-[background,color,transform] duration-150 ease-[var(--ease-out)] hover:bg-hover active:scale-[0.92] active:duration-75 motion-reduce:active:scale-100",
         active ? "text-accent-text" : "text-text-2 hover:text-text",
       )}
     >
@@ -192,7 +197,7 @@ export function NumberField({
         </span>
       )}
       <input
-        className="w-full min-w-0 bg-transparent font-mono text-xs leading-4 text-text outline-none placeholder:text-text-fade disabled:cursor-default"
+        className="w-full min-w-0 bg-transparent font-mono text-xs leading-4 text-text tabular-nums outline-none placeholder:text-text-fade disabled:cursor-default"
         inputMode="decimal"
         disabled={disabled}
         value={draft ?? display(value)}
@@ -412,11 +417,7 @@ export function Seg<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn(
-        "flex h-7 gap-0.5 rounded-[8px] bg-tray p-0.5 dark:bg-[#222226]",
-        disabled && "opacity-60",
-        className,
-      )}
+      className={cn("flex h-7 gap-0.5 rounded-[8px] bg-field p-0.5", disabled && "opacity-60", className)}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -432,9 +433,7 @@ export function Seg<T extends string>({
             onClick={() => onChange(option.value)}
             className={cn(
               "flex h-6 min-w-0 flex-1 items-center justify-center rounded-[6px] px-1.5 text-xs leading-4 transition-colors",
-              active
-                ? "bg-card font-semibold text-text shadow-[0_0_0_1px_var(--color-line-soft),0_1px_2px_rgb(14_18_27/0.06)] dark:bg-[#26262a] dark:shadow-[0_0_0_1px_var(--color-line)]"
-                : "text-text-2 hover:text-text",
+              active ? "bg-plate font-semibold text-text shadow-plate" : "text-text-2 hover:text-text",
             )}
           >
             {option.icon ?? option.label}

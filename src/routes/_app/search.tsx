@@ -55,11 +55,11 @@ function Search() {
       <SidebarSearch className="h-10 md:hidden" />
       <PageHeader title={trimmed ? `Results for “${trimmed}”` : "Search"} />
       {!trimmed ? (
-        <EmptyState title="Search files by name" body="Type in the search field. Archived files show up too." />
+        <EmptyState title="Search by file name" body="Includes archived files." />
       ) : files === undefined ? (
         <Skeleton className="h-[112px] w-full" />
       ) : files.length === 0 ? (
-        <EmptyState title="No files match" body={`Nothing on the team is called anything like “${trimmed}”.`} />
+        <EmptyState title="No matches" body={`No files match “${trimmed}”.`} />
       ) : (
         <div className="flex flex-col">
           <ListHeader columns={columns} selectable={editable} />

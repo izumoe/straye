@@ -1,5 +1,5 @@
 /*
- * Straye design tokens and base styles. Import after Tailwind in the app stylesheet:
+ * Nollie design tokens and base styles. Import after Tailwind in the app stylesheet:
  *   @import "tailwindcss";
  *   @import "@straye/ui/styles.css";
  * Values come from the design system board (00 Design system): --color-* is light, the [data-theme="dark"] block
@@ -13,58 +13,68 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  --color-page: #ffffff;
-  --color-inset: #fafafa;
-  --color-tray: #f5f5f5;
-  --color-card: #ffffff;
-  --color-border: #ececec;
-  --color-border-strong: #e2e2e2;
-  --color-text: #1d1d1d;
-  --color-text-2: #6b6b6b;
-  --color-text-fade: #8a8a8a;
-  --color-text-3: #a1a1a1;
-  --color-body: #444444;
-  --color-accent: #296ff0;
-  --color-accent-hover: #1f5fd6;
-  --color-accent-light: #5e9beb;
-  --color-accent-tint: #eaf1fe;
-  --color-accent-text: #2159c0;
-  --color-accent-line: #d3e1fc;
-  --color-violet: #6d5bd0;
-  --color-line: rgb(35 35 35 / 0.14);
-  --color-line-strong: rgb(35 35 35 / 0.22);
-  --color-line-soft: rgb(35 35 35 / 0.08);
-  --color-control-top: #ffffff;
-  --color-control-bottom: #f7f7f7;
-  --color-control-highlight: #ffffff;
-  --color-shade-1: rgb(14 18 27 / 0.06);
-  --color-shade-2: rgb(14 18 27 / 0.16);
-  --color-canvas: #f4f4f5;
-  --color-canvas-dot: #d4d4d8;
-  --color-skeleton: #dcdcdf;
-  --color-skeleton-soft: #e4e4e7;
-  --color-hover: #f1f1f1;
-  --color-selected: #f5f8fe;
-  --color-selected-line: #ebeff7;
-  --color-dashed: #d4d4d8;
+  --color-page: oklch(100% 0 0);
+  --color-inset: oklch(98.5% 0 0);
+  --color-tray: oklch(97% 0 0);
+  --color-field: oklch(97% 0 0);
+  --color-card: oklch(100% 0 0);
+  --color-border: oklch(94.3% 0 0);
+  --color-border-strong: oklch(91.3% 0 0);
+  --color-text: oklch(23.1% 0 0);
+  --color-text-2: oklch(52.8% 0 0);
+  --color-text-fade: oklch(63.3% 0 0);
+  --color-text-3: oklch(70.9% 0 0);
+  --color-body: oklch(38.7% 0 0);
+  --color-accent: oklch(57.5% 0.207 260);
+  --color-accent-hover: oklch(52% 0.194 260);
+  --color-accent-light: oklch(68.3% 0.135 256);
+  --color-accent-tint: oklch(95.7% 0.019 260);
+  --color-accent-text: oklch(49% 0.172 260);
+  --color-accent-line: oklch(90.8% 0.04 260);
+  --color-violet: oklch(55% 0.174 286);
+  --color-line: oklch(25.6% 0 0 / 0.14);
+  --color-line-strong: oklch(25.6% 0 0 / 0.22);
+  --color-line-soft: oklch(25.6% 0 0 / 0.08);
+  --color-control-top: oklch(100% 0 0);
+  --color-control-bottom: oklch(97.6% 0 0);
+  --color-control-highlight: oklch(100% 0 0);
+  --color-shade-1: oklch(18% 0.018 260 / 0.06);
+  --color-shade-2: oklch(18% 0.018 260 / 0.16);
+  --color-backdrop: oklch(18% 0.018 260 / 0.24);
+  --color-canvas: oklch(96.7% 0.002 285);
+  --color-canvas-dot: oklch(87.1% 0.005 285);
+  --color-skeleton: oklch(89.5% 0.004 285);
+  --color-skeleton-soft: oklch(92% 0.004 285);
+  --color-hover: oklch(95.8% 0 0);
+  --color-selected: oklch(97.9% 0.009 260);
+  --color-selected-line: oklch(95.1% 0.012 260);
+  --color-dashed: oklch(87.1% 0.005 285);
   /* The auth screens' outer tray sits a step darker than --color-tray, with its own ring. */
-  --color-well: #f2f2f3;
-  --color-well-line: #e8e8ea;
-  --color-danger: #e5484d;
-  --color-danger-bg: #fdecec;
-  --color-danger-text: #b42318;
-  --color-alert: #c93a2e;
-  --color-alert-top: #e0574a;
-  --color-alert-deep: #b8332a;
-  --color-warn-bg: #fff8e6;
-  --color-warn-text: #7a5b00;
-  --color-warn-line: #f3e3b5;
+  --color-well: oklch(96.1% 0.002 285);
+  --color-well-line: oklch(93.2% 0.003 285);
+  --color-danger: oklch(62.6% 0.193 26);
+  --color-danger-bg: oklch(95.7% 0.018 26);
+  --color-danger-text: oklch(50% 0.182 26);
+  --color-alert: oklch(56% 0.182 26);
+  --color-alert-top: oklch(63.4% 0.174 26);
+  --color-alert-deep: oklch(52.3% 0.171 26);
+  --color-warn-bg: oklch(98% 0.025 88);
+  --color-warn-text: oklch(49% 0.1 88);
+  --color-warn-line: oklch(91.7% 0.062 88);
   /* Toasts, the batch bar and the command block are a dark chip on either theme. */
-  --color-toast: #1d1d1d;
-  --color-toast-text: #ededef;
+  --color-toast: oklch(23.1% 0 0);
+  --color-toast-text: oklch(94.7% 0.004 285);
+  --color-primary-top: oklch(68.3% 0.135 256);
+  --color-primary-bottom: oklch(57.5% 0.206 260);
+  --color-primary-top-hover: oklch(63.5% 0.155 256);
+  --color-primary-bottom-hover: oklch(52.5% 0.198 260);
+  --color-danger-top: oklch(63.4% 0.174 26);
+  --color-danger-bottom: oklch(56% 0.182 26);
+  --color-danger-top-hover: oklch(58.5% 0.176 26);
+  --color-danger-bottom-hover: oklch(51.5% 0.176 26);
 
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: "Raveo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Server Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --text-xs: 12px;
   --text-sm: 14px;
@@ -105,20 +115,32 @@
   --shadow-plate: 0 0 0 1px var(--color-line-soft), 0 1px 2px var(--color-shade-1);
   --shadow-inner: 0 0 0 1px var(--color-line-soft), 0 1px 2px var(--color-shade-1);
   --shadow-popup:
-    0 0 0 1px var(--color-line-soft), 0 1px 2px var(--color-shade-1), 0 12px 32px -10px rgb(14 18 27 / 0.22);
-  --shadow-dialog: 0 0 0 1px var(--color-border), 0 24px 48px -12px rgb(14 18 27 / 0.24);
-  --shadow-chip: 0 12px 32px -10px rgb(14 18 27 / 0.4);
+    0 0 0 1px var(--color-line-soft), 0 1px 2px var(--color-shade-1), 0 12px 32px -10px oklch(18% 0.018 260 / 0.22);
+  --shadow-bar: 0 0 0 1px var(--color-line-soft), 0 8px 24px -6px oklch(18% 0.018 260 / 0.22);
+  --shadow-dialog: 0 0 0 1px var(--color-border), 0 24px 48px -12px oklch(18% 0.018 260 / 0.24);
+  --shadow-chip: 0 12px 32px -10px oklch(18% 0.018 260 / 0.4);
   --shadow-secondary:
     inset 0 1px 0 var(--color-control-highlight), 0 0 0 1px var(--color-line), 0 1px 2px var(--color-shade-1);
   --shadow-secondary-hover:
     inset 0 1px 0 var(--color-control-highlight), 0 0 0 1px var(--color-line-strong),
     0 2px 6px -2px var(--color-shade-2);
-  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0 0 1px var(--color-accent), 0 1px 2px rgb(14 18 27 / 0.24);
+  --shadow-primary:
+    inset 0 1px 0 oklch(100% 0 0 / 0.28),
+    inset 0 1px 6px oklch(100% 0 0 / 0.14),
+    inset 0 -1px 1px oklch(0% 0 0 / 0.18),
+    0 0 0 1px var(--color-accent),
+    0 1px 2px oklch(18% 0.018 260 / 0.28);
   --shadow-danger:
-    inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0 0 1px var(--color-alert-deep), 0 1px 2px rgb(14 18 27 / 0.24);
-  --shadow-auth-card: 0 0 0 1px rgb(35 35 35 / 0.08), 0 1px 2px rgb(35 35 35 / 0.04), 0 2px 4px rgb(35 35 35 / 0.03);
+    inset 0 1px 0 oklch(100% 0 0 / 0.26),
+    inset 0 1px 6px oklch(100% 0 0 / 0.12),
+    inset 0 -1px 1px oklch(0% 0 0 / 0.18),
+    0 0 0 1px var(--color-alert-deep),
+    0 1px 2px oklch(18% 0.018 260 / 0.28);
+  --shadow-auth-card:
+    0 0 0 1px oklch(25.6% 0 0 / 0.08), 0 1px 2px oklch(25.6% 0 0 / 0.04), 0 2px 4px oklch(25.6% 0 0 / 0.03);
   --shadow-logo-tile:
-    0 0 0 1px rgb(35 35 35 / 0.14), 0 1px 2px rgb(14 18 27 / 0.08), 0 6px 14px -6px rgb(14 18 27 / 0.14);
+    0 0 0 1px oklch(25.6% 0 0 / 0.14), 0 1px 2px oklch(18% 0.018 260 / 0.08),
+    0 6px 14px -6px oklch(18% 0.018 260 / 0.14);
 }
 
 @layer base {
@@ -127,55 +149,63 @@
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --color-page: #0b0b0c;
-    --color-inset: #111113;
-    --color-tray: #151517;
-    --color-card: #19191c;
-    --color-border: #26262a;
-    --color-border-strong: #313136;
-    --color-text: #ededef;
-    --color-text-2: #a1a1a8;
-    --color-text-fade: #8c8c93;
-    --color-text-3: #6c6c73;
-    --color-body: #c9c9ce;
-    --color-accent: #2f74f2;
-    --color-accent-hover: #4a87f5;
-    --color-accent-light: #6fa0f7;
-    --color-accent-tint: #13213d;
-    --color-accent-text: #8fb6ff;
-    --color-accent-line: #223a6b;
-    --color-violet: #7d6ce2;
-    --color-line: rgb(255 255 255 / 0.11);
-    --color-line-strong: rgb(255 255 255 / 0.19);
-    --color-line-soft: rgb(255 255 255 / 0.07);
-    --color-control-top: #222226;
-    --color-control-bottom: #1b1b1e;
-    --color-control-highlight: rgb(255 255 255 / 0.06);
-    --color-shade-1: rgb(0 0 0 / 0.4);
-    --color-shade-2: rgb(0 0 0 / 0.55);
-    --color-canvas: #101012;
-    --color-canvas-dot: #2b2b30;
-    --color-skeleton: #303035;
-    --color-skeleton-soft: #28282c;
-    --color-hover: #1e1e21;
-    --color-selected: #121a2c;
-    --color-selected-line: #1d2a47;
-    --color-dashed: #3a3a40;
-    --color-well: #151517;
-    --color-well-line: #26262a;
-    --color-danger: #f0585d;
-    --color-danger-bg: #2b1316;
-    --color-danger-text: #ff8f86;
-    --color-warn-bg: #221b09;
-    --color-warn-text: #e9c867;
-    --color-warn-line: #3b2f10;
-    --color-toast: #2a2a2f;
+    --color-page: oklch(15% 0.004 285);
+    --color-inset: oklch(17.9% 0.004 285);
+    --color-tray: oklch(19.7% 0.004 285);
+    --color-field: oklch(25.2% 0.007 285);
+    --color-card: oklch(21.5% 0.006 285);
+    --color-border: oklch(27% 0.007 285);
+    --color-border-strong: oklch(31.5% 0.009 285);
+    --color-text: oklch(94.7% 0.004 285);
+    --color-text-2: oklch(71.1% 0.009 285);
+    --color-text-fade: oklch(64.2% 0.009 285);
+    --color-text-3: oklch(53.4% 0.01 285);
+    --color-body: oklch(83.7% 0.006 285);
+    --color-accent: oklch(58.8% 0.202 260);
+    --color-accent-hover: oklch(63.8% 0.177 260);
+    --color-accent-light: oklch(70.9% 0.139 256);
+    --color-accent-tint: oklch(25.1% 0.057 260);
+    --color-accent-text: oklch(77.6% 0.113 260);
+    --color-accent-line: oklch(35.6% 0.09 260);
+    --color-violet: oklch(60.5% 0.173 286);
+    --color-line: oklch(100% 0 0 / 0.11);
+    --color-line-strong: oklch(100% 0 0 / 0.19);
+    --color-line-soft: oklch(100% 0 0 / 0.07);
+    --color-control-top: oklch(25.4% 0.007 285);
+    --color-control-bottom: oklch(22.3% 0.006 285);
+    --color-control-highlight: oklch(100% 0 0 / 0.06);
+    --color-shade-1: oklch(0% 0 0 / 0.4);
+    --color-shade-2: oklch(0% 0 0 / 0.55);
+    --color-backdrop: oklch(8% 0.01 285 / 0.52);
+    --color-canvas: oklch(17.4% 0.004 285);
+    --color-canvas-dot: oklch(29.1% 0.009 285);
+    --color-skeleton: oklch(31.1% 0.009 285);
+    --color-skeleton-soft: oklch(27.8% 0.007 285);
+    --color-hover: oklch(23.6% 0.006 285);
+    --color-selected: oklch(22% 0.037 260);
+    --color-selected-line: oklch(28.9% 0.056 260);
+    --color-dashed: oklch(35.1% 0.01 285);
+    --color-well: oklch(19.7% 0.004 285);
+    --color-well-line: oklch(27% 0.007 285);
+    --color-danger: oklch(66.3% 0.187 26);
+    --color-danger-bg: oklch(22.3% 0.04 26);
+    --color-danger-text: oklch(76.8% 0.137 26);
+    --color-warn-bg: oklch(22.6% 0.032 88);
+    --color-warn-text: oklch(84.2% 0.122 88);
+    --color-warn-line: oklch(31.1% 0.049 88);
+    --color-toast: oklch(28.7% 0.009 285);
+    --color-primary-top-hover: oklch(73.5% 0.13 256);
+    --color-primary-bottom-hover: oklch(62.5% 0.19 260);
+    --color-danger-top-hover: oklch(68% 0.17 26);
+    --color-danger-bottom-hover: oklch(60.5% 0.18 26);
 
     /* Recents dark: raised plates lose their drop shadow and take a full line instead, on the lifted face. */
     --shadow-plate: 0 0 0 1px var(--color-line);
     --shadow-inner: 0 0 0 1px var(--color-line-soft);
-    --shadow-popup: 0 0 0 1px var(--color-line), 0 12px 32px -10px rgb(0 0 0 / 0.6);
-    --shadow-dialog: 0 0 0 1px var(--color-border), 0 24px 48px -12px rgb(0 0 0 / 0.6);
+    --shadow-popup: 0 0 0 1px var(--color-line), 0 12px 32px -10px oklch(0% 0 0 / 0.6);
+    --shadow-bar: 0 0 0 1px var(--color-line), 0 12px 28px -8px oklch(0% 0 0 / 0.6);
+    --shadow-chip: 0 0 0 1px var(--color-line), 0 12px 32px -10px oklch(0% 0 0 / 0.6);
+    --shadow-dialog: 0 0 0 1px var(--color-border), 0 24px 48px -12px oklch(0% 0 0 / 0.6);
     --shadow-auth-card: 0 0 0 1px var(--color-line-soft);
     --shadow-logo-tile: 0 0 0 1px var(--color-line);
   }
@@ -201,18 +231,45 @@
   }
 }
 
-/* The lifted face of secondary controls: white fading to near-white, or its dark twin. */
-@utility bg-control {
-  background-image: linear-gradient(180deg, var(--color-control-top), var(--color-control-bottom));
+@property --btn-top {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
 }
 
-/* The primary blue face: a top-to-bottom oklab gradient. */
+@property --btn-bottom {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+/* The lifted face of secondary controls: white fading to near-white, or its dark twin. */
+@utility bg-control {
+  background-color: var(--color-control-bottom);
+  background-image: radial-gradient(ellipse 120% 100% at 50% 0%, var(--color-control-top), var(--color-control-bottom));
+}
+
+/* The primary blue face: a top-lit elliptical oklch gradient animated via @property stops. */
 @utility bg-primary {
-  background-image: linear-gradient(in oklab 180deg, oklab(68.3% -0.033 -0.131) 0%, oklab(57.5% -0.031 -0.204) 60%);
+  --btn-top: var(--color-primary-top);
+  --btn-bottom: var(--color-primary-bottom);
+  background-color: var(--color-accent);
+  background-image: radial-gradient(ellipse 120% 100% at 50% 0% in oklch, var(--btn-top) 0%, var(--btn-bottom) 75%);
+  &:hover {
+    --btn-top: var(--color-primary-top-hover);
+    --btn-bottom: var(--color-primary-bottom-hover);
+  }
 }
 
 @utility bg-danger-face {
-  background-image: linear-gradient(in oklab 180deg, oklab(63.4% 0.153 0.083) 0%, oklab(56% 0.159 0.088) 60%);
+  --btn-top: var(--color-danger-top);
+  --btn-bottom: var(--color-danger-bottom);
+  background-color: var(--color-danger);
+  background-image: radial-gradient(ellipse 120% 100% at 50% 0% in oklch, var(--btn-top) 0%, var(--btn-bottom) 75%);
+  &:hover {
+    --btn-top: var(--color-danger-top-hover);
+    --btn-bottom: var(--color-danger-bottom-hover);
+  }
 }
 
 /* Raised plate: the active nav item and segment. White on light, the lifted control face on dark. */

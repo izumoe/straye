@@ -14,10 +14,10 @@ export const ROLE_OPTIONS = (["admin", "editor", "viewer"] as const).map((value)
   label: ROLE_LABEL[value],
 }));
 export const ROLE_HELP: Record<Role, string> = {
-  admin: "Admins can also manage members, invites, access keys and team settings.",
-  editor: "Editors can create and edit every team file.",
-  viewer: "Viewers can open every team file but not change it.",
-  guest: "Guests see only the projects and files shared with them, and can comment there.",
+  admin: "Full access to files, members, keys, and team settings.",
+  editor: "Can create and edit team files.",
+  viewer: "Read-only access to team files.",
+  guest: "Access only to shared files and projects.",
 };
 
 const looksLikeEmail = (value: string) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(value);
@@ -86,7 +86,7 @@ export function InviteDialog({
     );
     const bad = all.filter((email) => !looksLikeEmail(email));
     if (all.length === 0) return setError("Add at least one email address.");
-    if (bad.length > 0) return setError(`Check ${bad.join(", ")}. That doesn't look like an email address.`);
+    if (bad.length > 0) return setError(`Invalid email: ${bad.join(", ")}.`);
     setBusy(true);
     setError(null);
     try {
@@ -118,7 +118,7 @@ export function InviteDialog({
         onOpenChange(next);
       }}
       title="Invite members"
-      description="Add email addresses, separated by commas."
+      description="Enter email addresses separated by commas."
       onSubmit={submit}
       actions={
         <Button type="submit" variant="primary" disabled={busy || count === 0}>

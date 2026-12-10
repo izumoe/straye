@@ -92,7 +92,7 @@ export function ShaderRow({
     >
       <Popover.Trigger
         disabled={disabled}
-        className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-tray pr-2 pl-1.5 text-left dark:bg-[#222226]"
+        className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-field pr-2 pl-1.5 text-left"
       >
         <span
           className="size-4 shrink-0 rounded-[4px] shadow-[inset_0_0_0_1px_var(--color-line)]"
@@ -228,7 +228,7 @@ export function ShaderEditor({
             aria-pressed={pointsOpen}
             onClick={() => store.set({ meshEdit: pointsOpen ? null : nodeId })}
             className={cn(
-              "flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-tray text-xs leading-4 text-text hover:bg-hover dark:bg-[#222226]",
+              "flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-field text-xs leading-4 text-text hover:bg-hover",
               pointsOpen && "bg-accent-tint text-accent-text dark:bg-[#13213D]",
             )}
           >
@@ -360,7 +360,7 @@ function ImageInput({
         disabled={busy}
         onClick={() => input.current?.click()}
         title={image ? "Replace the picture" : "Upload a picture"}
-        className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-tray pr-2 pl-1.5 text-left hover:bg-hover disabled:opacity-60 dark:bg-[#222226]"
+        className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-field pr-2 pl-1.5 text-left hover:bg-hover disabled:opacity-60"
       >
         <span
           className="size-4 shrink-0 rounded-[4px] bg-cover bg-center shadow-[inset_0_0_0_1px_var(--color-line)]"

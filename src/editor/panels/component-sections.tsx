@@ -41,7 +41,7 @@ import { useInspectedSelection } from "./use-selection";
 
 const titleClass = "flex min-w-0 items-center gap-1.5 text-violet";
 const actionButton =
-  "flex h-7 flex-1 items-center justify-center rounded-[8px] bg-tray text-[12.5px] leading-4 font-medium text-text shadow-[0_0_0_1px_var(--color-line-soft)] hover:bg-hover disabled:pointer-events-none disabled:opacity-50 dark:bg-[#222226]";
+  "flex h-7 flex-1 items-center justify-center rounded-[8px] bg-field text-[12.5px] leading-4 font-medium text-text shadow-[0_0_0_1px_var(--color-line-soft)] hover:bg-hover disabled:pointer-events-none disabled:opacity-50";
 
 export function ComponentSections() {
   const store = useEditor();

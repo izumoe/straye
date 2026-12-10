@@ -192,7 +192,7 @@ export function Sidebar() {
           <GroupLabel>Favorites</GroupLabel>
           {favorites?.length === 0 && (
             <p className="px-2.5 py-1 text-[12.5px] leading-4 tracking-normal text-text-3">
-              Files you favorite show up here.
+              Starred files appear here.
             </p>
           )}
           {(favorites?.length ?? 0) > 6 && (
@@ -219,25 +219,23 @@ export function Sidebar() {
         </div>
       </nav>
 
-      {me.team.can.agents && <ConnectClaudeCard />}
+      {me.team.can.agents && <ConnectAgentCard />}
     </aside>
   );
 }
 
-function ConnectClaudeCard() {
+function ConnectAgentCard() {
   return (
     <div className="flex shrink-0 flex-col rounded-[16px] bg-tray p-1 shadow-ring">
       <div className="flex flex-col gap-1.5 rounded-[12px] bg-card px-3 pt-3 pb-3.5 shadow-inner">
-        <p className="text-[13.5px] leading-[18px] font-semibold">Connect Claude</p>
-        <p className="text-[13px] leading-[18px] text-text-2">
-          Run one command, sign in with your Nollie account, and Claude Code can design in your files.
-        </p>
+        <p className="text-[13.5px] leading-[18px] font-semibold">Connect an agent</p>
+        <p className="text-[13px] leading-[18px] text-text-2">Connect an MCP client to read and edit your files.</p>
       </div>
       <Link
         to="/team/agents"
         className="flex h-9 items-center justify-center gap-1.5 rounded-[12px] text-[13.5px] leading-[18px] font-semibold text-text outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
       >
-        Get the link
+        Set up MCP
         <span className="text-text-2">
           <ChevronRightIcon />
         </span>

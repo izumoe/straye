@@ -205,7 +205,7 @@ function InteractionRow({
       <div
         className={cn(
           "flex h-10 items-center gap-2 rounded-[8px] pr-1 pl-2",
-          open ? "bg-selected shadow-[0_0_0_1px_var(--color-accent-line)]" : "bg-tray dark:bg-[#222226]",
+          open ? "bg-selected shadow-[0_0_0_1px_var(--color-accent-line)]" : "bg-field",
         )}
       >
         <Popover.Trigger className="flex min-w-0 flex-1 cursor-default items-center gap-2 text-left">
@@ -322,7 +322,7 @@ function EmbedEventField({
               disabled={readOnly}
               className={cn(
                 "h-6 rounded-[6px] px-2 text-xs leading-4",
-                event === name ? "bg-selected text-text" : "bg-tray text-text-2 hover:text-text dark:bg-[#222226]",
+                event === name ? "bg-selected text-text" : "bg-field text-text-2 hover:text-text",
               )}
               onClick={() => onChange(event)}
             >
@@ -442,7 +442,7 @@ function KeyField({
       type="button"
       disabled={disabled}
       className={cn(
-        "flex h-7 items-center justify-between rounded-[8px] bg-tray px-2 text-xs leading-4 text-text outline-none dark:bg-[#222226]",
+        "flex h-7 items-center justify-between rounded-[8px] bg-field px-2 text-xs leading-4 text-text outline-none",
         listening && "shadow-[0_0_0_1px_var(--color-accent),0_0_0_3px_var(--color-accent-tint)]",
       )}
       onClick={() => setListening(true)}
@@ -1167,7 +1167,7 @@ export function PresentButton({ frameId, label = "Present" }: { frameId?: string
   return (
     <button
       type="button"
-      className="flex h-7 items-center justify-center gap-1.5 rounded-[8px] bg-tray text-xs leading-4 text-text hover:bg-hover dark:bg-[#222226]"
+      className="flex h-7 items-center justify-center gap-1.5 rounded-[8px] bg-field text-xs leading-4 text-text hover:bg-hover"
       onClick={() => present(store, frameId)}
     >
       <PlayIcon size={11} filled />
@@ -1211,7 +1211,7 @@ function FlowsSection() {
         </p>
       ) : (
         flows.map((flow) => (
-          <div key={flow.id} className="flex h-7 items-center gap-2 rounded-[8px] bg-tray pr-1 pl-2 dark:bg-[#222226]">
+          <div key={flow.id} className="flex h-7 items-center gap-2 rounded-[8px] bg-field pr-1 pl-2">
             <button
               type="button"
               className="flex min-w-0 flex-1 cursor-default items-center gap-2 text-left text-xs leading-4"

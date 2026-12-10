@@ -1,6 +1,4 @@
-// How each agent harness connects to Straye's MCP server (the Agents page): the command or config to paste, and a
-// one-click install link where the harness has one. Without a key, the harness signs in through the server's OAuth
-// (it finds the sign-in page from the server itself); with an access key, the key goes in an Authorization header.
+// How each agent harness connects to Nollie's MCP server (the Agents page).
 
 export const HARNESSES = ["claude", "codex", "cursor", "vscode", "other"] as const;
 export type Harness = (typeof HARNESSES)[number];
@@ -24,7 +22,7 @@ export type HarnessConnect = {
   install?: { href: string; label: string };
 };
 
-const NAME = "straye";
+const NAME = "nollie";
 
 const bearer = (key: string) => `Bearer ${key}`;
 
@@ -47,9 +45,7 @@ export function harnessConnect(harness: Harness, url: string, key?: string): Har
   switch (harness) {
     case "claude":
       return {
-        hint: key
-          ? "Run this once in a terminal. Claude Code uses the key from then on."
-          : "Run this once, then open /mcp in Claude Code, pick straye and Authenticate with your Nollie account.",
+        hint: key ? "Run once in a terminal." : "Run once, then open /mcp in Claude Code and sign in to Nollie.",
         steps: [
           {
             kind: "command",
@@ -62,7 +58,7 @@ export function harnessConnect(harness: Harness, url: string, key?: string): Har
     case "codex":
       return key
         ? {
-            hint: "Add this to ~/.codex/config.toml, then start a new Codex session.",
+            hint: "Add this to ~/.codex/config.toml, then restart Codex.",
             steps: [
               {
                 kind: "config",
@@ -72,7 +68,7 @@ export function harnessConnect(harness: Harness, url: string, key?: string): Har
             ],
           }
         : {
-            hint: "Run both once: the second opens the browser to sign in with your Nollie account.",
+            hint: "Run both commands to add the server and sign in.",
             steps: [
               { kind: "command", text: `codex mcp add ${NAME} --url ${url}` },
               { kind: "command", text: `codex mcp login ${NAME}` },
@@ -83,8 +79,8 @@ export function harnessConnect(harness: Harness, url: string, key?: string): Har
       if (key) config.headers = { Authorization: bearer(key) };
       return {
         hint: key
-          ? "Add it in one click, or paste the config into ~/.cursor/mcp.json."
-          : "Add it in one click, or paste the config into ~/.cursor/mcp.json. Cursor asks you to sign in on first use.",
+          ? "Click to install, or paste into ~/.cursor/mcp.json."
+          : "Click to install, or paste into ~/.cursor/mcp.json. Cursor signs in on first use.",
         install: {
           href: `cursor://anysphere.cursor-deeplink/mcp/install?name=${NAME}&config=${encodeURIComponent(base64(JSON.stringify(config)))}`,
           label: "Add to Cursor",
@@ -98,8 +94,8 @@ export function harnessConnect(harness: Harness, url: string, key?: string): Har
       const json = JSON.stringify(server);
       return {
         hint: key
-          ? "Add it in one click, or run the command. Agent mode in Copilot Chat then has the tools."
-          : "Add it in one click, or run the command. VS Code asks you to sign in on first use.",
+          ? "Click to install, or run the command in a terminal."
+          : "Click to install, or run the command. VS Code signs in on first use.",
         install: { href: `vscode:mcp/install?${encodeURIComponent(json)}`, label: "Add to VS Code" },
         steps: [{ kind: "command", text: `code --add-mcp '${json}'` }],
       };
@@ -107,8 +103,8 @@ export function harnessConnect(harness: Harness, url: string, key?: string): Har
     case "other":
       return {
         hint: key
-          ? "Most MCP clients read this shape. The server speaks streamable HTTP."
-          : "Most MCP clients read this shape. The server speaks streamable HTTP and signs in with OAuth; a client that can't sign in needs an access key.",
+          ? "Streamable HTTP config with bearer authentication."
+          : "Streamable HTTP config. Clients without OAuth require an access key.",
         steps: [{ kind: "config", text: mcpServersJson(url, key) }],
       };
   }
