@@ -1,0 +1,22 @@
+services:
+  nollie:
+    build: .
+    ports:
+      - "${PORT:-3001}:3001"
+    environment:
+      PORT: "3001"
+      HOST: "0.0.0.0"
+      DATA_DIR: "/data"
+      SITE_URL: "${SITE_URL:-http://localhost:3001}"
+      DEFAULT_WORKSPACE_NAME: "${DEFAULT_WORKSPACE_NAME:-Nollie}"
+      DEV_AUTH: "${DEV_AUTH:-1}"
+      ADMIN_EMAILS: "${ADMIN_EMAILS:-}"
+      OIDC_ISSUER: "${OIDC_ISSUER:-}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
+      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
+    volumes:
+      - nollie-data:/data
+    restart: unless-stopped
+
+volumes:
+  nollie-data:

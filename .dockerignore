@@ -10,6 +10,9 @@ dist
 .env.*
 !.env.example
 *.log
+data
+*.db
+*.db-*
 perf/.cache
 perf/test-results
 playwright-report
